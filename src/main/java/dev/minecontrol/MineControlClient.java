@@ -6,13 +6,8 @@ import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.option.KeyBinding;
-import net.minecraft.client.gui.widget.ButtonWidget;
-import net.minecraft.client.gui.screen.TitleScreen;
-import net.minecraft.client.gui.screen.GameMenuScreen;
-import net.minecraft.text.Text;
 import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
-import net.fabricmc.fabric.api.client.screen.v1.Screens;
 import org.lwjgl.glfw.GLFW;
 import com.google.gson.JsonObject;
 import net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback;
@@ -155,10 +150,6 @@ public final class MineControlClient implements ClientModInitializer {
                 "key.minecontrol.macros", GLFW.GLFW_KEY_F8, "key.categories.misc"));
         ScreenEvents.AFTER_INIT.register((client, screen, width, height) -> {
             ScreenEvents.afterRender(screen).register((current, graphics, mouseX, mouseY, delta) -> drawMacroStatus(graphics));
-            if (screen instanceof TitleScreen || screen instanceof GameMenuScreen) {
-                Screens.getButtons(screen).add(ButtonWidget.builder(Text.translatable("minecontrol.macros.open"),
-                        button -> client.setScreen(new MacroScreen(screen))).dimensions(5, 5, 110, 20).build());
-            }
         });
         ClientLifecycleEvents.CLIENT_STARTED.register(client -> {
             try {

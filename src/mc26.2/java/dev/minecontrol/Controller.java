@@ -17,7 +17,8 @@ public final class Controller {
     private final Config config;
     private final Queue<Job> queue = new ConcurrentLinkedQueue<>();
     private final List<Job> waits = new ArrayList<>();
-    private final Map<Integer, Long> keys = new ConcurrentHashMap<>();
+    private record HeldKey(long expiresAt, boolean asPhysical) {}
+    private final Map<Integer, HeldKey> keys = new ConcurrentHashMap<>();
     private final Map<Integer, Long> buttons = new HashMap<>();
     private final MacroEngine macro = new MacroEngine(this::reset);
     private long tick;
@@ -56,7 +57,7 @@ public final class Controller {
         coordinator.tick();
         MineControlClient.updateInputCapture();
 
-        for (int key : new ArrayList<>(keys.keySet())) if (tick >= keys.get(key)) keyState(key, false, 0);
+        for (int key : new ArrayList<>(keys.keySet())) if (tick >= keys.get(key).expiresAt()) keyState(key, false, 0, false);
         for (int button : new ArrayList<>(buttons.keySet())) if (tick >= buttons.get(button)) buttonState(button, false, 0);
         // Focus changes and screens can reset bindings. Reassert only our held inputs.
         for (int key : keys.keySet()) KeyMapping.set(InputConstants.getKey(new net.minecraft.client.input.KeyEvent(key, 0, 0)), true);
@@ -183,10 +184,17 @@ public final class Controller {
                 case "input.reset" -> { macro.stop(); reset(); result = status(); }
                 case "key.tap", "key.down", "key.up", "key.hold" -> {
                     int key = keyCode(string(request, "key"));
+                    boolean asPhysical = false;
+                    if (request.has("as_physical")) {
+                        var mode = request.get("as_physical");
+                        if (!command.equals("key.tap") || !mode.isJsonPrimitive() || !mode.getAsJsonPrimitive().isBoolean())
+                            throw fail("INVALID_ARGUMENT", "as_physical must be a boolean on key.tap");
+                        asPhysical = mode.getAsBoolean();
+                    }
                     boolean down = !command.equals("key.up");
                     int duration = command.equals("key.tap") ? 1 : command.equals("key.hold") ? duration(request) : config.maxHoldTicks;
                     if (down && keys.containsKey(key)) throw fail("INPUT_HELD", "Key is already held; release it first");
-                    keyState(key, down, duration); result = status();
+                    keyState(key, down, duration, asPhysical); result = status();
                 }
                 case "mouse.click", "mouse.down", "mouse.up", "mouse.hold" -> {
                     int button = switch (string(request, "button").toLowerCase(Locale.ROOT)) {
@@ -261,10 +269,14 @@ public final class Controller {
         return mods;
     }
     private boolean held(int a, int b) { return InputConstants.isKeyDown(client.getWindow(), a) || InputConstants.isKeyDown(client.getWindow(), b); }
-    private void keyState(int key, boolean down, int ticks) {
-        if (down) keys.put(key, tick + ticks); else if (keys.remove(key) == null) return;
-        SimulatedInput.run(() -> ((KeyboardInvoker) client.keyboardHandler).minecontrol$key(client.getWindow().handle(),
-                down ? GLFW.GLFW_PRESS : GLFW.GLFW_RELEASE, new net.minecraft.client.input.KeyEvent(key, 0, mods())));
+    private void keyState(int key, boolean down, int ticks, boolean asPhysical) {
+        var held = down ? new HeldKey(tick + ticks, asPhysical) : keys.remove(key);
+        if (held == null) return;
+        if (down) keys.put(key, held);
+        Runnable event = () -> ((KeyboardInvoker) client.keyboardHandler).minecontrol$key(client.getWindow().handle(),
+                down ? GLFW.GLFW_PRESS : GLFW.GLFW_RELEASE, new net.minecraft.client.input.KeyEvent(key, 0, mods()));
+        if (held.asPhysical()) event.run();
+        else SimulatedInput.run(event);
     }
     private void buttonState(int button, boolean down, int ticks) {
         if (down) buttons.put(button, tick + ticks); else if (buttons.remove(button) == null) return;
@@ -272,7 +284,7 @@ public final class Controller {
                 new net.minecraft.client.input.MouseButtonInfo(button, mods()), down ? GLFW.GLFW_PRESS : GLFW.GLFW_RELEASE));
     }
     private void reset() {
-        for (int key : new ArrayList<>(keys.keySet())) keyState(key, false, 0);
+        for (int key : new ArrayList<>(keys.keySet())) keyState(key, false, 0, false);
         for (int button : new ArrayList<>(buttons.keySet())) buttonState(button, false, 0);
     }
     public void stop() {

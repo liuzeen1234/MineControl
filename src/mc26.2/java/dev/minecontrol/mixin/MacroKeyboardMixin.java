@@ -16,13 +16,18 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 public abstract class MacroKeyboardMixin {
     @Inject(method = "keyPress", at = @At("HEAD"), cancellable = true)
     private void minecontrol$captureKey(long window, int action, KeyEvent event, CallbackInfo ci) {
-        if (MineControlClient.capturePhysicalInput(window) && !SimulatedInput.active()) {
-            if (action == GLFW.GLFW_PRESS) {
-                MineControlClient.handleStopKey(event);
-                MineControlClient.handleOpenMacrosKey(event);
+        if (SimulatedInput.active()) return;
+        boolean pressed = action == GLFW.GLFW_PRESS;
+        if (pressed) MineControlClient.handleStopKey(event);
+        boolean capture = MineControlClient.capturePhysicalInput(window);
+        if (pressed) {
+            if ((capture || MineControlClient.isMacroShortcutMenuOpen())
+                    && MineControlClient.handleOpenMacrosKey(event)) {
+                ci.cancel();
+                return;
             }
-            ci.cancel();
         }
+        if (capture) ci.cancel();
     }
     @Inject(method = "charTyped", at = @At("HEAD"), cancellable = true)
     private void minecontrol$captureText(long window, CharacterEvent event, CallbackInfo ci) {

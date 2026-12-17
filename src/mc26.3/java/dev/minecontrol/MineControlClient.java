@@ -6,13 +6,9 @@ import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.KeyMapping;
-import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.client.gui.screens.PauseScreen;
-import net.minecraft.network.chat.Component;
 import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
-import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
-import net.fabricmc.fabric.api.client.screen.v1.Screens;
 import com.mojang.blaze3d.platform.InputConstants;
 import com.google.gson.JsonObject;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
@@ -111,11 +107,17 @@ public final class MineControlClient implements ClientModInitializer {
         if (stopMacro != null && (stopMacro.matches(event)
                 || (stopMacro.isUnbound() && event.key() == InputConstants.KEY_F9))) stopRunningMacros();
     }
-    public static void handleOpenMacrosKey(KeyEvent event) {
+    public static boolean handleOpenMacrosKey(KeyEvent event) {
         if (openMacros != null && openMacros.matches(event)) {
             var client = Minecraft.getInstance();
             client.gui.setScreen(new MacroScreen(client.gui.screen()));
+            return true;
         }
+        return false;
+    }
+    public static boolean isMacroShortcutMenuOpen() {
+        var screen = Minecraft.getInstance().gui.screen();
+        return screen instanceof TitleScreen || screen instanceof PauseScreen;
     }
     public static void handleStopMouse(MouseButtonEvent event) {
         if (stopMacro != null && stopMacro.matchesMouse(event)) stopRunningMacros();
@@ -155,12 +157,6 @@ public final class MineControlClient implements ClientModInitializer {
                 (graphics, delta) -> drawMacroStatus(graphics));
         openMacros = KeyMappingHelper.registerKeyMapping(new KeyMapping(
                 "key.minecontrol.macros", InputConstants.KEY_F8, KeyMapping.Category.MISC));
-        ScreenEvents.AFTER_INIT.register((client, screen, width, height) -> {
-            if (screen instanceof TitleScreen || screen instanceof PauseScreen) {
-                Screens.getWidgets(screen).add(Button.builder(Component.translatable("minecontrol.macros.open"),
-                        button -> client.gui.setScreen(new MacroScreen(screen))).bounds(5, 5, 110, 20).build());
-            }
-        });
         ClientLifecycleEvents.CLIENT_STARTED.register(client -> {
             try {
                 Config config = Config.load(FabricLoader.getInstance().getConfigDir().resolve("minecontrol.json"));

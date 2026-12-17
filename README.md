@@ -110,7 +110,7 @@ After a request timeout, inspect `status` before retrying: actions already start
 
 ## Java macros
 
-Press **F8**, or use the MineControl button on the title/pause menu, to open the macro manager. Add `.java` source files or standalone executable `.jar` macros by path or drag and drop. Name collisions are renamed automatically; deleted files move to `.trash`. Files live in the game instance's `config/minecontrol-programs/`. The shared runtime ships with the mod, so source macros can run without a separate terminal.
+Press **F8** to open the macro manager from the title screen, pause menu, or in game. Add `.java` source files or standalone executable `.jar` macros by path or drag and drop. Name collisions are renamed automatically; deleted files move to `.trash`. Files live in the game instance's `config/minecontrol-programs/`. The shared runtime ships with the mod, so source macros can run without a separate terminal.
 
 The manager supports multiple detection macros, one execution macro, and one scheduler macro in parallel. Programs register roles and the manager checks permissions; detection/scheduler roles cannot inject game input through the API. A JSON macro cannot run alongside a Java execution macro. Starting a macro returns to the game. Leaving a world stops detection, execution, and JSON macros while retaining the scheduler. Closing the client stops all macros. Dimension loading within the same connection preserves macros until the world is ready again. See [macro scheduling](docs/MACRO-SCHEDULING.md) for broadcasts and exit reasons.
 
