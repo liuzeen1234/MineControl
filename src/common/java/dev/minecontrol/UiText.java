@@ -5,20 +5,21 @@ import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
 import java.util.LinkedHashMap;
 import java.util.Map;
-import java.util.function.Function;
+import java.util.function.BiFunction;
 
 /** Presentation-only localization; protocol values and macro output stay unchanged. */
 public final class UiText {
     private static final Map<String, String> ENGLISH = load("en_us");
     private static final Map<String, String> CHINESE = load("zh_cn");
-    private static volatile Function<String, String> resolver = key -> ENGLISH.getOrDefault(key, key);
+    private static volatile BiFunction<String, Object[], String> resolver =
+            (key, args) -> String.format(java.util.Locale.ROOT, ENGLISH.getOrDefault(key, key), args);
 
     private UiText() {}
 
-    public static void setResolver(Function<String, String> gameTranslations) { resolver = gameTranslations; }
-    public static String get(String key) { return resolver.apply(key); }
+    public static void setResolver(BiFunction<String, Object[], String> gameTranslations) { resolver = gameTranslations; }
+    public static String get(String key) { return format(key); }
     public static String format(String key, Object... args) {
-        return String.format(java.util.Locale.ROOT, get(key), args);
+        return resolver.apply(key, args);
     }
 
     /** Translate known manager states/errors without replacing text inside filenames or program output. */

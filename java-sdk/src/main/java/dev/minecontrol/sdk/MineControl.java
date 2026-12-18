@@ -98,6 +98,14 @@ public final class MineControl implements AutoCloseable {
     public void sendCommand(String command) throws IOException {
         call("chat.command", params("text", command));
     }
+    /** Shows or replaces this macro's local HUD line. Text must be nonblank and at most 240 UTF-16 code units. */
+    public void setHudText(String text) throws IOException {
+        call("macro.hud.set", params("text", Objects.requireNonNull(text, "text")));
+    }
+    /** Removes this macro's HUD line. The client also removes it when the macro stops or exits. */
+    public void clearHudText() throws IOException {
+        call("macro.hud.clear", new JsonObject());
+    }
     public Inventory inventory() throws IOException { return read("inventory", Inventory.class); }
     public Region region(BlockPos from, BlockPos to) throws IOException {
         return decode(call("region.query", params("from", new int[]{from.x(), from.y(), from.z()},

@@ -21,6 +21,7 @@ public final class MacroCoordinator {
     private static final class Session {
         final String token, file, instance = UUID.randomUUID().toString();
         String name, role, reason = "", requestedBy = "", requestedReason = "";
+        String hudText;
         boolean stopping, closing, explicitReason;
         long seen = System.nanoTime(), stopAt;
         long dropped;
@@ -61,6 +62,9 @@ public final class MacroCoordinator {
                 }).findFirst().orElse(null);
     }
     public synchronized boolean active() { return !sessions.isEmpty(); }
+    public synchronized List<String> hudLines() {
+        return sessions.values().stream().map(s -> s.hudText).filter(Objects::nonNull).toList();
+    }
     public synchronized String summary() {
         return String.join("、", sessions.values().stream().filter(s -> s.role != null).map(s -> s.name + " [" + s.role + "]").toList());
     }
@@ -83,6 +87,7 @@ public final class MacroCoordinator {
     }
     private void requestStop(Session s, String by, String reason) {
         if (s.stopping) return;
+        s.hudText = null;
         s.stopping = true; s.requestedBy = by; s.requestedReason = reason;
         s.stopAt = System.nanoTime() + 3_000_000_000L;
         event("stop_requested", s, reason, "requested");
@@ -154,15 +159,27 @@ public final class MacroCoordinator {
             registration.addProperty("role", "execution"); handle(registration, false);
         }
         if (command.startsWith("bus.") || command.startsWith("system.") || command.startsWith("program.")
+                || command.equals("macro.hud.set") || command.equals("macro.hud.clear")
                 || command.equals("macro.exit") || command.equals("macro.heartbeat")) {
             if (s == null) throw error("NOT_REGISTERED", "请先注册宏");
             switch (command) {
+                case "macro.hud.set", "macro.hud.clear" -> {
+                    if (s.stopping || s.closing) throw error("STOPPING", "宏正在停止");
+                    String line = command.equals("macro.hud.set") ? text(r, "text", 240) : null;
+                    if (line != null && line.codePoints().anyMatch(c -> Character.isISOControl(c)
+                            || Character.getType(c) == Character.LINE_SEPARATOR
+                            || Character.getType(c) == Character.PARAGRAPH_SEPARATOR))
+                        throw error("INVALID_ARGUMENT", "HUD text must be a single line");
+                    s.hudText = line;
+                    return new JsonObject();
+                }
                 case "macro.heartbeat" -> { return info(s); }
                 case "macro.exit" -> {
                     s.reason = text(r, "reason", 512);
                     s.explicitReason = !r.has("reason_explicit") || r.get("reason_explicit").getAsBoolean();
                     if (s.file == null) finish(s.token, s.stopping ? "stopped" : "normal", s.reason);
                     else {
+                        s.hudText = null;
                         s.closing = true;
                         if ("execution".equals(s.role)) cleanup.run();
                     }

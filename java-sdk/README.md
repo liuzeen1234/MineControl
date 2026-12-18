@@ -129,3 +129,9 @@ SDK 保留 Gson 作为公开依赖，以便访问原始 NBT、组件及扩展字
 ### 独立宏 jar
 
 `./gradlew build` 会在项目根目录的 `build/macros/` 生成 `entity-click-program.jar` 和 `block-detector.jar`，也可分别执行 `:java-sdk:macroProgramJar`、`:java-sdk:blockDetectorJar`。在 F8 宏管理界面选择“添加”导入。两个宏均不再嵌入主 Mod 或自动预装。主 Mod 保留隐藏公共运行库 `.runtime/sdk.jar`，不列为可运行宏。升级不会删除用户已经导入的旧宏。
+
+### 在游戏 HUD 显示宏状态
+
+Java 宏可用 `mc.setHudText("已挖 128 / 500 格")` 在现有宏状态面板下显示一行本地文字。
+再次调用会替换本宏的文字。文本须为非空白单行，最多 240 个 UTF-16 码元。
+界面按可用宽度截取文字。`mc.clearHudText()` 会立即清除本宏的文字，宏结束或停止时客户端也会自动清除。

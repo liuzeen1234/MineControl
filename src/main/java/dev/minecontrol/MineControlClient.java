@@ -131,17 +131,27 @@ public final class MineControlClient implements ClientModInitializer {
         String running = client.textRenderer.trimToWidth(UiText.get("minecontrol.hud.running") + name, maxWidth);
         String hint = client.textRenderer.trimToWidth(UiText.get("minecontrol.hud.stop") + stopKeyLabel() + (inputCaptured() ? UiText.get("minecontrol.hud.blocked") : UiText.get("minecontrol.hud.allowed")), maxWidth);
         int panelWidth = Math.max(client.textRenderer.getWidth(running), client.textRenderer.getWidth(hint)) + 12;
-        graphics.fill(5, 5, 5 + panelWidth, 36, 0xDD142230);
-        graphics.fill(5, 5, 7, 36, 0xFF73DBA1);
+        var lines = controller == null ? java.util.List.<String>of() : controller.coordinator().hudLines();
+        int maxLines = Math.max(0, (client.getWindow().getScaledHeight() - 41) / 13);
+        var visibleLines = lines.stream().limit(maxLines).map(line -> client.textRenderer.trimToWidth(line, maxWidth)).toList();
+        for (String line : visibleLines) panelWidth = Math.max(panelWidth, client.textRenderer.getWidth(line) + 12);
+        int bottom = 36 + 13 * visibleLines.size();
+        graphics.fill(5, 5, 5 + panelWidth, bottom, 0xDD142230);
+        graphics.fill(5, 5, 7, bottom, 0xFF73DBA1);
         graphics.drawTextWithShadow(client.textRenderer, running, 12, 10, 0xFFB5F5CF);
         graphics.drawTextWithShadow(client.textRenderer, hint, 12, 23, 0xFFFFFFFF);
+        int y = 36;
+        for (String line : visibleLines) {
+            graphics.drawTextWithShadow(client.textRenderer, line, 12, y, 0xFFFFFFFF);
+            y += 13;
+        }
     }
     public static boolean backgroundEnabled() { return background; }
     public static boolean isHeld(long window, int key) {
         return controller != null && controller.isHeld(window, key);
     }
     @Override public void onInitializeClient() {
-        UiText.setResolver(key -> net.minecraft.client.resource.language.I18n.translate(key));
+        UiText.setResolver(net.minecraft.client.resource.language.I18n::translate);
         stopMacro = KeyBindingHelper.registerKeyBinding(new KeyBinding(
                 "key.minecontrol.stop_macro", GLFW.GLFW_KEY_F9, "key.categories.misc"));
         HudRenderCallback.EVENT.register(
