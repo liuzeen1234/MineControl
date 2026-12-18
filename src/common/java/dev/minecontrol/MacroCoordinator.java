@@ -21,7 +21,7 @@ public final class MacroCoordinator {
     private static final class Session {
         final String token, file, instance = UUID.randomUUID().toString();
         String name, role, reason = "", requestedBy = "", requestedReason = "";
-        String hudText;
+        List<String> hudLines = List.of();
         boolean stopping, closing, explicitReason;
         long seen = System.nanoTime(), stopAt;
         long dropped;
@@ -63,7 +63,7 @@ public final class MacroCoordinator {
     }
     public synchronized boolean active() { return !sessions.isEmpty(); }
     public synchronized List<String> hudLines() {
-        return sessions.values().stream().map(s -> s.hudText).filter(Objects::nonNull).toList();
+        return sessions.values().stream().flatMap(s -> s.hudLines.stream()).toList();
     }
     public synchronized String summary() {
         return String.join("、", sessions.values().stream().filter(s -> s.role != null).map(s -> s.name + " [" + s.role + "]").toList());
@@ -87,7 +87,7 @@ public final class MacroCoordinator {
     }
     private void requestStop(Session s, String by, String reason) {
         if (s.stopping) return;
-        s.hudText = null;
+        s.hudLines = List.of();
         s.stopping = true; s.requestedBy = by; s.requestedReason = reason;
         s.stopAt = System.nanoTime() + 3_000_000_000L;
         event("stop_requested", s, reason, "requested");
@@ -165,12 +165,17 @@ public final class MacroCoordinator {
             switch (command) {
                 case "macro.hud.set", "macro.hud.clear" -> {
                     if (s.stopping || s.closing) throw error("STOPPING", "宏正在停止");
-                    String line = command.equals("macro.hud.set") ? text(r, "text", 240) : null;
-                    if (line != null && line.codePoints().anyMatch(c -> Character.isISOControl(c)
+                    if (command.equals("macro.hud.clear")) {
+                        s.hudLines = List.of();
+                        return new JsonObject();
+                    }
+                    String content = text(r, "text", 240);
+                    List<String> lines = content.lines().toList();
+                    if (lines.stream().anyMatch(line -> line.codePoints().anyMatch(c -> Character.isISOControl(c)
                             || Character.getType(c) == Character.LINE_SEPARATOR
-                            || Character.getType(c) == Character.PARAGRAPH_SEPARATOR))
-                        throw error("INVALID_ARGUMENT", "HUD text must be a single line");
-                    s.hudText = line;
+                            || Character.getType(c) == Character.PARAGRAPH_SEPARATOR)))
+                        throw error("INVALID_ARGUMENT", "Invalid control character in HUD text");
+                    s.hudLines = lines;
                     return new JsonObject();
                 }
                 case "macro.heartbeat" -> { return info(s); }
@@ -179,7 +184,7 @@ public final class MacroCoordinator {
                     s.explicitReason = !r.has("reason_explicit") || r.get("reason_explicit").getAsBoolean();
                     if (s.file == null) finish(s.token, s.stopping ? "stopped" : "normal", s.reason);
                     else {
-                        s.hudText = null;
+                        s.hudLines = List.of();
                         s.closing = true;
                         if ("execution".equals(s.role)) cleanup.run();
                     }
