@@ -58,22 +58,20 @@ public final class SuperflatRailBuilder {
             String confirm = "go_" + UUID.randomUUID().toString().replace("-", "").substring(0, 20);
             var page = mc.registerSettingsPage(SettingsPage.builder("route")
                     .title("超平坦铺轨").shortcut("F6").hudText("铺轨设置")
-                    .text("start", "起点轨道格 X Y Z", "")
-                    .text("end", "终点轨道格 X Y Z", "")
+                    .text("end", "终点轨道格 X Z", "")
                     .choice("axis", "优先方向", "X", "X", "Z")
                     .choice("single", "单格路线的朝向", "东", "东", "西", "南", "北")
                     .toggle(confirm, "保存后开工", false).build());
-            mc.setHudText("站到起点，按 F6 填写路线并开启「保存后开工」");
+            mc.setHudText("按 F6 填终点 X Z，保存开工时从当前位置起铺");
             while (!mc.stopRequested()) {
                 var values = page.values();
                 if (values.getBoolean(confirm) && mc.observe().active()) {
                     try {
-                        var start = coordinates(values.getString("start"));
-                        var end = coordinates(values.getString("end"));
                         var position = mc.position();
-                        if (!start.equals(position.block()) || Math.abs(position.y() - start.y()) > .1
-                                || !Boolean.TRUE.equals(mc.status().onGround()))
-                            throw new IllegalArgumentException("请站在起点轨道格对应的地面上");
+                        var start = position.block();
+                        if (Math.abs(position.y() - start.y()) > .1 || !Boolean.TRUE.equals(mc.status().onGround()))
+                            throw new IllegalArgumentException("请先站在完整方块顶面");
+                        var end = endpoint(values.getString("end"), start.y());
                         var route = plan(start, end, values.getString("axis").equals("X"), values.getString("single"));
                         new SuperflatRailBuilder(mc, position.dimension()).build(route);
                         mc.exitReason("铺轨完成，共 " + route.size() + " 格");
@@ -89,20 +87,21 @@ public final class SuperflatRailBuilder {
         }
     }
 
-    static BlockPos coordinates(String value) {
+    static BlockPos endpoint(String value, int y) {
         String[] parts = value.trim().split("[,，\\s]+");
-        if (parts.length == 3) {
+        // Older settings saved X Y Z. Preserve the saved X and Z and use the current height.
+        if (parts.length == 2 || parts.length == 3) {
             try {
-                var pos = new BlockPos(Integer.parseInt(parts[0]), Integer.parseInt(parts[1]),
-                        Integer.parseInt(parts[2]));
-                if (Math.abs((long) pos.x()) < 29999999 && Math.abs((long) pos.z()) < 29999999
-                        && pos.y() > Integer.MIN_VALUE && pos.y() < Integer.MAX_VALUE)
-                    return pos;
+                int x = Integer.parseInt(parts[0]);
+                int z = Integer.parseInt(parts[parts.length - 1]);
+                if (parts.length == 3) Integer.parseInt(parts[1]);
+                if (Math.abs((long) x) < 29999999 && Math.abs((long) z) < 29999999)
+                    return new BlockPos(x, y, z);
             } catch (NumberFormatException ignored) {
                 // Report the expected coordinate format below.
             }
         }
-        throw new IllegalArgumentException("请输入三个有效整数坐标，例如 12 -60 34");
+        throw new IllegalArgumentException("请输入终点的两个整数坐标 X Z，例如 100 100");
     }
 
     private static BlockPos offset(BlockPos pos, int x, int y, int z) {
