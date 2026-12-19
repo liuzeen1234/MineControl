@@ -12,14 +12,25 @@ public final class SettingsPagesTestMacro {
                     .title("挖矿设置 · " + name).shortcut("F6").hudText("挖矿")
                     .integer("distance", "挖掘距离", 64, 1, 512)
                     .toggle("collect", "收集掉落物", true).build());
-            control.registerSettingsPage(SettingsPage.builder("storage")
+            var storage = control.registerSettingsPage(SettingsPage.builder("storage")
                     .title("收纳设置 · " + name).shortcut("F6").hudText("收纳")
                     .choice("mode", "收纳方式", "自动", "自动", "手动").build());
-            control.registerSettingsPage(SettingsPage.builder("notes")
+            var notes = control.registerSettingsPage(SettingsPage.builder("notes")
                     .title("备注设置 · " + name).shortcut("F7")
                     .text("note", "备注", "").build());
-            System.out.println("设置页已注册，挖掘距离：" + mining.values().getInt("distance"));
-            while (!control.stopRequested()) Thread.sleep(200);
+            String previous = null;
+            while (!control.stopRequested()) {
+                var miningValues = mining.values();
+                String summary = "挖掘距离=" + miningValues.getInt("distance")
+                        + "，收集掉落物=" + (miningValues.getBoolean("collect") ? "开" : "关")
+                        + "，收纳方式=" + storage.values().getString("mode")
+                        + "，备注=" + notes.values().getString("note");
+                if (!summary.equals(previous)) {
+                    System.out.println(summary);
+                    previous = summary;
+                }
+                Thread.sleep(500);
+            }
         }
     }
 }

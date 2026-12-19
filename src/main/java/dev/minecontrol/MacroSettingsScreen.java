@@ -42,6 +42,7 @@ final class MacroSettingsScreen extends Screen {
                         List<String> choices = field.choices();
                         draft.addProperty(field.id(), choices.get((choices.indexOf(value.getAsString()) + 1) % choices.size()));
                     }
+                    error = "";
                     button.setMessage(Text.literal(label(field)));
                 }).dimensions(x, y, controlWidth(), 20).build());
             } else {
@@ -49,6 +50,7 @@ final class MacroSettingsScreen extends Screen {
                 input.setMaxLength(field.type().equals("integer") ? 11 : 240);
                 input.setText(draft.get(field.id()).getAsString());
                 input.setChangedListener(value -> {
+                    error = "";
                     if (field.type().equals("text")) draft.addProperty(field.id(), value);
                     else {
                         try { draft.addProperty(field.id(), Integer.parseInt(value)); }
@@ -59,7 +61,7 @@ final class MacroSettingsScreen extends Screen {
             }
         }
         addDrawableChild(ButtonWidget.builder(Text.literal("保存"), button -> save()).dimensions(width / 2 - 74, height - 26, 70, 20).build());
-        addDrawableChild(ButtonWidget.builder(Text.literal("关闭"), button -> close()).dimensions(width / 2 + 4, height - 26, 70, 20).build());
+        addDrawableChild(ButtonWidget.builder(Text.literal("取消"), button -> dismiss()).dimensions(width / 2 + 4, height - 26, 70, 20).build());
         if (offset > 0)
             addDrawableChild(ButtonWidget.builder(Text.literal("‹"), button -> move(-capacity())).dimensions(left(), height - 26, 24, 20).build());
         if (offset + capacity() < fields().size())
@@ -79,7 +81,7 @@ final class MacroSettingsScreen extends Screen {
     private void save() {
         try {
             coordinator.saveSettings(registration, draft);
-            close();
+            dismiss();
         } catch (IllegalArgumentException e) {
             error = e.getMessage();
         } catch (IOException | IllegalStateException e) {
@@ -89,7 +91,7 @@ final class MacroSettingsScreen extends Screen {
     }
 
     @Override public void tick() {
-        if (!coordinator.settingsActive(registration)) close();
+        if (!coordinator.settingsActive(registration)) dismiss();
     }
 
     @Override public void render(DrawContext graphics, int mouseX, int mouseY, float delta) {
@@ -103,5 +105,7 @@ final class MacroSettingsScreen extends Screen {
     }
 
     @Override public boolean shouldPause() { return false; }
-    @Override public void close() { client.setScreen(null); }
+    @Override public void close() { save(); }
+
+    private void dismiss() { client.setScreen(null); }
 }
