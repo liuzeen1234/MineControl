@@ -175,7 +175,8 @@ public final class MacroCoordinator {
                             || Character.getType(c) == Character.LINE_SEPARATOR
                             || Character.getType(c) == Character.PARAGRAPH_SEPARATOR)))
                         throw error("INVALID_ARGUMENT", "Invalid control character in HUD text");
-                    s.hudLines = lines;
+                    String prefix = "[" + s.name.replaceAll("[\\p{Cc}\\p{Zl}\\p{Zp}]", " ") + "] ";
+                    s.hudLines = lines.stream().map(line -> prefix + line).toList();
                     return new JsonObject();
                 }
                 case "macro.heartbeat" -> { return info(s); }
