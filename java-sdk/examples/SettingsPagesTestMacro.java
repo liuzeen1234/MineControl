@@ -26,11 +26,18 @@ public final class SettingsPagesTestMacro {
                         + "，收纳方式=" + storage.values().getString("mode")
                         + "，备注=" + notes.values().getString("note");
                 if (!summary.equals(previous)) {
-                    System.out.println(summary);
+                    control.setHudText(hudText(summary));
                     previous = summary;
                 }
                 Thread.sleep(500);
             }
         }
+    }
+
+    private static String hudText(String summary) {
+        String text = summary.replaceAll("[\\p{Cc}\\p{Zl}\\p{Zp}]", " ");
+        if (text.length() <= 240) return text;
+        int end = Character.isHighSurrogate(text.charAt(238)) ? 238 : 239;
+        return text.substring(0, end) + "…";
     }
 }
