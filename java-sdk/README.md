@@ -135,3 +135,20 @@ SDK 保留 Gson 作为公开依赖，以便访问原始 NBT、组件及扩展字
 Java 宏可用 `mc.setHudText("已挖 128 / 500 格\n下一步：绕过岩浆")` 在现有宏状态面板下显示多行本地文字。
 客户端在每行前加上 `[宏名]`，使用宏注册的显示名。再次调用会替换本宏的全部文字。文本须为非空白，总长最多 240 个 UTF-16 码元。
 界面按可用宽度截取每行，并按可用高度显示行数。`mc.clearHudText()` 会清除本宏的全部文字，宏结束或停止时客户端也会自动清除。
+
+### 注册宏设置页
+
+从 MineControl 启动的 Java 宏可以多次调用 `registerSettingsPage`，每个页面使用自己的 ID。
+
+```java
+var mining = control.registerSettingsPage(SettingsPage.builder("mining")
+        .title("Mining settings").shortcut("F6").hudText("Mining")
+        .integer("distance", "Distance", 64, 1, 512)
+        .toggle("collect", "Collect drops", true)
+        .build());
+int distance = mining.values().getInt("distance");
+```
+
+快捷键支持 A–Z、0–9 和 F1–F24，MineControl 自身的快捷键优先。宏之间冲突时，先启动的宏优先，同一宏内先注册的页面优先。设置按宏文件名和页面 ID 保存。重复注册同一个 ID 会更新页面定义，保留首次注册的顺序。停止宏时会注销它的快捷键和 HUD 条目。
+
+运行 `./gradlew :java-sdk:settingsPagesTestJar` 生成独立的 `build/macros/settings-pages-test.jar`。手动导入并启动后，可测试共用 F6 的两个页面和使用 F7 的第三个页面。把同一 jar 复制成另一个文件名再导入，即可测试停止第一个宏后的快捷键接管。

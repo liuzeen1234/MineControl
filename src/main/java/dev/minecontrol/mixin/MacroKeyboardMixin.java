@@ -18,6 +18,10 @@ public abstract class MacroKeyboardMixin {
             MineControlClient.handleStopKey(key, scanCode);
             if (MineControlClient.handleOpenMacrosKey(key, scanCode)) { ci.cancel(); return; }
         }
+        if (action == GLFW.GLFW_PRESS && MineControlClient.handleMacroSettingsKey(window, key)) {
+            ci.cancel();
+            return;
+        }
         if (MineControlClient.capturePhysicalInput(window)) {
             ci.cancel();
         }

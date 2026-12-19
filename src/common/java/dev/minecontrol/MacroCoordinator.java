@@ -16,12 +16,14 @@ public final class MacroCoordinator {
     private final Runnable cleanup;
     private final BooleanSupplier jsonRunning;
     private JavaMacroManager programs;
+    private final MacroSettings settings = new MacroSettings();
     private boolean enabled = true;
     private long sequence;
     private static final class Session {
         final String token, file, instance = UUID.randomUUID().toString();
         String name, role, reason = "", requestedBy = "", requestedReason = "";
         List<String> hudLines = List.of();
+        final Map<String, MacroSettings.Page> settingsPages = new LinkedHashMap<>();
         boolean stopping, closing, explicitReason;
         long seen = System.nanoTime(), stopAt;
         long dropped;
@@ -35,7 +37,33 @@ public final class MacroCoordinator {
     }
     private static Error error(String code, String message) { return new Error(code, message); }
     public MacroCoordinator(Runnable cleanup, BooleanSupplier jsonRunning) { this.cleanup = cleanup; this.jsonRunning = jsonRunning; }
-    public synchronized void attach(JavaMacroManager programs) { this.programs = programs; }
+    public synchronized void attach(JavaMacroManager programs) {
+        this.programs = programs;
+        settings.attach(programs.directory());
+    }
+
+    synchronized List<MacroSettings.Registration> settingsPages() {
+        return sessions.values().stream().filter(s -> !s.stopping && !s.closing)
+                .flatMap(s -> s.settingsPages.values().stream().map(page -> registration(s, page))).toList();
+    }
+
+    synchronized boolean settingsActive(MacroSettings.Registration registration) {
+        return settingsPages().contains(registration);
+    }
+
+    synchronized JsonObject settingsValues(MacroSettings.Registration registration) throws java.io.IOException {
+        if (!settingsActive(registration)) throw new IllegalStateException("宏设置页已注销");
+        return settings.read(registration);
+    }
+
+    synchronized void saveSettings(MacroSettings.Registration registration, JsonObject values) throws java.io.IOException {
+        if (!settingsActive(registration)) throw new IllegalStateException("宏设置页已注销");
+        settings.save(registration, values);
+    }
+
+    private static MacroSettings.Registration registration(Session session, MacroSettings.Page page) {
+        return new MacroSettings.Registration(session.instance, session.file, session.name, page);
+    }
     public synchronized String prepare(String file) {
         if (!enabled) throw error("SYSTEM_DISABLED", "宏系统已暂停，请手动恢复");
         if (sessions.size() >= MAX_SESSIONS) throw error("LIMIT", "Too many macro instances");
@@ -157,6 +185,19 @@ public final class MacroCoordinator {
             JsonObject registration = new JsonObject(); registration.addProperty("command", "macro.register");
             registration.addProperty("macro_token", s.token); registration.addProperty("name", s.name);
             registration.addProperty("role", "execution"); handle(registration, false);
+        }
+        if (command.equals("macro.settings.register") || command.equals("macro.settings.values")) {
+            if (s == null || s.file == null) throw error("FORBIDDEN", "请从 MineControl 宏列表启动此宏");
+            if (s.stopping || s.closing) throw error("STOPPING", "宏正在停止");
+            if (command.equals("macro.settings.register")) {
+                MacroSettings.Page page = MacroSettings.Page.parse(r.get("page"));
+                s.settingsPages.put(page.id(), page);
+                return new JsonObject();
+            }
+            MacroSettings.Page page = s.settingsPages.get(text(r, "page_id", 64));
+            if (page == null) throw error("NOT_FOUND", "设置页未注册");
+            try { return settings.read(registration(s, page)); }
+            catch (java.io.IOException | JsonParseException e) { throw error("SETTINGS_IO", "无法读取宏设置"); }
         }
         if (command.startsWith("bus.") || command.startsWith("system.") || command.startsWith("program.")
                 || command.equals("macro.hud.set") || command.equals("macro.hud.clear")

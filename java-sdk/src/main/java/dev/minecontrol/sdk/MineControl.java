@@ -67,6 +67,30 @@ public final class MineControl implements AutoCloseable {
         }, 5, 5, java.util.concurrent.TimeUnit.SECONDS);
         return decode(result, MacroInstance.class);
     }
+    /** Registers a page for this managed macro process. Shortcuts accept A–Z, 0–9 and F1–F24. */
+    public RegisteredSettings registerSettingsPage(SettingsPage page) throws IOException {
+        Objects.requireNonNull(page, "page");
+        call("macro.settings.register", params("page", page));
+        return new RegisteredSettings(page.id());
+    }
+
+    public final class RegisteredSettings {
+        private final String id;
+        private RegisteredSettings(String id) { this.id = id; }
+
+        public SettingsValues values() throws IOException {
+            return new SettingsValues(call("macro.settings.values", params("page_id", id)).getAsJsonObject());
+        }
+    }
+
+    public static final class SettingsValues {
+        private final JsonObject values;
+        private SettingsValues(JsonObject values) { this.values = values; }
+        public int getInt(String id) { return values.get(id).getAsInt(); }
+        public boolean getBoolean(String id) { return values.get(id).getAsBoolean(); }
+        public String getString(String id) { return values.get(id).getAsString(); }
+    }
+
     public void subscribe(String channel) throws IOException { call("bus.subscribe", params("channel", channel)); }
     public void broadcast(String channel, JsonElement data) throws IOException { call("bus.publish", params("channel", channel, "data", data)); }
     public Mailbox pollBroadcasts() throws IOException { return decode(call("bus.poll", new JsonObject()), Mailbox.class); }

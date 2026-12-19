@@ -41,7 +41,8 @@ public final class MineControlClient implements ClientModInitializer {
         var client = Minecraft.getInstance();
         return inputCaptured() && window == client.getWindow().handle()
                 && !(client.gui.screen() instanceof MacroScreen) && !(client.gui.screen() instanceof AddMacroScreen)
-                && !(client.gui.screen() instanceof SettingsScreen);
+                && !(client.gui.screen() instanceof SettingsScreen)
+                && !(client.gui.screen() instanceof MacroSettingsScreen);
     }
     public static boolean blockPhysicalInputDuringMacros() { return settings.blockPhysicalInputDuringMacros; }
     public static boolean settingsAvailable() { return settingsLoaded; }
@@ -107,6 +108,61 @@ public final class MineControlClient implements ClientModInitializer {
         if (stopMacro != null && (stopMacro.matches(event)
                 || (stopMacro.isUnbound() && event.key() == InputConstants.KEY_F9))) stopRunningMacros();
     }
+    private static java.util.Set<String> previousSettingsConflicts = java.util.Set.of();
+
+    private static String settingsKey(String name) {
+        String prefix = "key.keyboard.";
+        return name.startsWith(prefix) ? name.substring(prefix.length()).toUpperCase(java.util.Locale.ROOT) : "";
+    }
+
+    private static java.util.Set<String> reservedSettingsKeys() {
+        var keys = new java.util.HashSet<String>();
+        if (stopMacro != null) keys.add(stopMacro.isUnbound() ? "F9" : settingsKey(KeyMappingHelper.getBoundKeyOf(stopMacro).getName()));
+        if (openMacros != null) keys.add(settingsKey(KeyMappingHelper.getBoundKeyOf(openMacros).getName()));
+        return keys;
+    }
+
+    public static boolean handleMacroSettingsKey(long window, int key) {
+        var client = Minecraft.getInstance();
+        if (controller == null || client.level == null || client.gui.screen() != null
+                || window != client.getWindow().handle()) return false;
+        String shortcut = settingsKey(InputConstants.Type.KEYBOARD.getOrCreate(key).getName());
+        if (shortcut.isEmpty() || reservedSettingsKeys().contains(shortcut)) return false;
+        var coordinator = controller.coordinator();
+        for (var entry : coordinator.settingsPages()) {
+            if (!entry.page().shortcut().equals(shortcut)) continue;
+            Runnable open = () -> {
+                if (client.gui.screen() != null || client.level == null || !coordinator.settingsActive(entry)) return;
+                try { client.gui.setScreen(new MacroSettingsScreen(coordinator, entry)); }
+                catch (java.io.IOException | RuntimeException e) { LOG.warn("无法打开宏设置页", e); }
+            };
+            if (client.isSameThread()) open.run();
+            else client.execute(open);
+            return true;
+        }
+        return false;
+    }
+
+    static java.util.List<MacroSettings.HudLine> macroSettingsHud() {
+        return controller == null ? java.util.List.of()
+                : MacroSettings.hud(controller.coordinator().settingsPages(), reservedSettingsKeys());
+    }
+
+    private static void notifySettingsConflicts() {
+        var client = Minecraft.getInstance();
+        var current = new java.util.LinkedHashSet<String>();
+        if (client.level != null) {
+            for (var row : macroSettingsHud()) {
+                if (!row.conflict()) continue;
+                current.add(row.text());
+                if (previousSettingsConflicts.contains(row.text())) continue;
+                String message = "宏设置快捷键冲突：" + row.text() + (row.inactive() ? "(失效)" : "");
+                client.gui.chatListener().handleSystemMessage(net.minecraft.network.chat.Component.literal(message), false);
+            }
+        }
+        previousSettingsConflicts = current;
+    }
+
     public static boolean handleOpenMacrosKey(KeyEvent event) {
         if (openMacros != null && openMacros.matches(event)) {
             var client = Minecraft.getInstance();
@@ -132,6 +188,24 @@ public final class MineControlClient implements ClientModInitializer {
     public static String stopKeyLabel() {
         return stopMacro == null || stopMacro.isUnbound() ? "F9" : stopMacro.getTranslatedKeyMessage().getString();
     }
+    private static void drawMacroSettingsHud(GuiGraphicsExtractor graphics) {
+        var client = Minecraft.getInstance();
+        if (client.level == null) return;
+        int right = client.getWindow().getGuiScaledWidth() - 8;
+        int maxWidth = Math.max(0, right - 8);
+        int bottom = client.getWindow().getGuiScaledHeight() - 5;
+        int y = 7;
+        for (var row : macroSettingsHud()) {
+            if (y + 11 > bottom) break;
+            String suffix = row.inactive() ? "(失效)" : "";
+            String line = client.font.plainSubstrByWidth(row.text(), Math.max(0, maxWidth - client.font.width(suffix))) + suffix;
+            int x = right - client.font.width(line);
+            graphics.fill(x - 3, y - 2, right + 3, y + 10, 0xDD142230);
+            graphics.text(client.font, line, x, y, row.conflict() ? 0xFFFF6262 : 0xFFFFFFFF);
+            y += 13;
+        }
+    }
+
     public static void drawMacroStatus(GuiGraphicsExtractor graphics) {
         if (!inputCaptured() && (javaMacros == null || !javaMacros.active()) && (controller == null || !controller.coordinator().active())) return;
         var client = Minecraft.getInstance();
@@ -164,7 +238,7 @@ public final class MineControlClient implements ClientModInitializer {
         stopMacro = KeyMappingHelper.registerKeyMapping(new KeyMapping(
                 "key.minecontrol.stop_macro", InputConstants.KEY_F9, KeyMapping.Category.MISC));
         HudElementRegistry.addLast(Identifier.fromNamespaceAndPath("minecontrol", "running_macro"),
-                (graphics, delta) -> drawMacroStatus(graphics));
+                (graphics, delta) -> { drawMacroStatus(graphics); drawMacroSettingsHud(graphics); });
         openMacros = KeyMappingHelper.registerKeyMapping(new KeyMapping(
                 "key.minecontrol.macros", InputConstants.KEY_F8, KeyMapping.Category.MISC));
         ClientLifecycleEvents.CLIENT_STARTED.register(client -> {
@@ -199,6 +273,7 @@ public final class MineControlClient implements ClientModInitializer {
         ClientTickEvents.START_CLIENT_TICK.register(client -> {
             pollStopShortcut();
             if (controller != null) controller.tick();
+            notifySettingsConflicts();
             while (stopMacro.consumeClick()) { /* Native callbacks and raw polling handle physical stop presses. */ }
             while (openMacros.consumeClick()) {
                 if (!(client.gui.screen() instanceof MacroScreen))

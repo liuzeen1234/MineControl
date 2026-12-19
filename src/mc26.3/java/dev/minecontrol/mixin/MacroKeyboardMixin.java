@@ -27,6 +27,10 @@ public abstract class MacroKeyboardMixin {
                 return;
             }
         }
+        if (pressed && MineControlClient.handleMacroSettingsKey(window, event.key())) {
+            ci.cancel();
+            return;
+        }
         if (capture) ci.cancel();
     }
     @Inject(method = "charTyped", at = @At("HEAD"), cancellable = true)

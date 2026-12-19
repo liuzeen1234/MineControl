@@ -178,3 +178,15 @@ tasks.register('homeStorageTest', JavaExec) {
     doFirst { workingDir.mkdirs() }
 }
 check.dependsOn homeStorageTest
+
+tasks.register('settingsPagesTestJar', Jar) {
+    dependsOn examplesClasses
+    archiveFileName = 'settings-pages-test.jar'
+    destinationDirectory = rootProject.file('build/macros')
+    manifest { attributes 'Main-Class': 'SettingsPagesTestMacro' }
+    from(sourceSets.examples.output) { include 'SettingsPagesTestMacro.class' }
+    from sourceSets.main.output
+    from { configurations.runtimeClasspath.collect { it.isDirectory() ? it : zipTree(it) } }
+    duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+    exclude 'META-INF/*.SF', 'META-INF/*.RSA', 'META-INF/*.DSA'
+}
