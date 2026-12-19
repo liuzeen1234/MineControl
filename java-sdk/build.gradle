@@ -190,3 +190,15 @@ tasks.register('settingsPagesTestJar', Jar) {
     duplicatesStrategy = DuplicatesStrategy.EXCLUDE
     exclude 'META-INF/*.SF', 'META-INF/*.RSA', 'META-INF/*.DSA'
 }
+
+tasks.register('superflatRailBuilderJar', Jar) {
+    dependsOn examplesClasses
+    archiveFileName = 'superflat-rail-builder.jar'
+    destinationDirectory = rootProject.file('build/macros')
+    manifest { attributes 'Main-Class': 'SuperflatRailBuilder' }
+    from(sourceSets.examples.output) { include 'SuperflatRailBuilder*.class' }
+    from sourceSets.main.output
+    from { configurations.runtimeClasspath.collect { it.isDirectory() ? it : zipTree(it) } }
+    duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+    exclude 'META-INF/*.SF', 'META-INF/*.RSA', 'META-INF/*.DSA'
+}

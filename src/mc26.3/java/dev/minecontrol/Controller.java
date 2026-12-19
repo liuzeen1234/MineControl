@@ -89,7 +89,7 @@ public final class Controller {
     private boolean loadingScreen() { return client.gui.screen() instanceof net.minecraft.client.gui.screens.LevelLoadingScreen; }
     public void worldExited() { coordinator.enqueueWorldExit("连接断开或退出世界"); }
     private static boolean needsWorld(String command) {
-        return Set.of("position", "observe", "inventory", "container", "players.nearby", "region.query", "detection.scan", "detection.mark", "chat.command").contains(command)
+        return Set.of("position", "observe", "inventory", "inventory.swap_hotbar", "container", "players.nearby", "region.query", "detection.scan", "detection.mark", "chat.command").contains(command)
                 || command.startsWith("key.") || command.startsWith("mouse.") || command.startsWith("container.");
     }
     private CompletableFuture<JsonObject> macroCommand(JsonObject request) {
@@ -144,6 +144,11 @@ public final class Controller {
                 }
                 case "inventory" -> {
                     if (client.player == null || client.level == null) throw fail("NO_WORLD", "No player world loaded");
+                    result = Observation.inventory(client, tick);
+                }
+                case "inventory.swap_hotbar" -> {
+                    InventoryHotbar.swap(client, integer(request, "slot"), integer(request, "hotbar"),
+                            string(request, "item"));
                     result = Observation.inventory(client, tick);
                 }
                 case "container" -> result = chestSnapshot();
