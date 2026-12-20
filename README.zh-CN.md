@@ -92,6 +92,8 @@ GUI 的 goto/move 使用 GUI 缩放后坐标，原点在左上角；status 返�
 
 请求超时后先查看 status，再决定是否重试；已开始的游戏动作无法回滚。`wait screen` 超时必须小于服务的 requestTimeoutMs，默认 10 秒。退出世界和正常关闭客户端清理模拟输入。`input reset` 可随时释放本 Mod 保存的输入。
 
+`./minectl input block on` 屏蔽物理键鼠，`./minectl input block off` 解除 API 屏蔽。TCP 请求为 `{"id":1,"command":"input.block","blocked":true}`，Java SDK 对应 `setPhysicalInputBlocked(boolean)`。返回的 `requestedBlocked` 表示 API 开关状态，`effectiveBlocked` 表示包含宏在内的实际屏蔽状态。屏蔽跨 TCP 连接保留，按停止宏快捷键（默认 F9）或退出世界会解除 API 屏蔽。
+
 ## 构建和验证
 
 ```sh

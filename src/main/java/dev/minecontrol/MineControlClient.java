@@ -27,10 +27,19 @@ public final class MineControlClient implements ClientModInitializer {
     private static JavaMacroManager javaMacros;
     private static KeyBinding stopMacro;
     private static KeyBinding openMacros;
+    private static boolean apiInputBlocked;
     private static boolean inputWasCaptured;
     private static boolean restoreCursorWhenFocused;
     public static JavaMacroManager javaMacros() { return javaMacros; }
     public static boolean inputCaptured() {
+        return apiInputBlocked || macroInputCaptured();
+    }
+    static void setApiInputBlocked(boolean blocked) {
+        if (apiInputBlocked == blocked) return;
+        apiInputBlocked = blocked;
+        updateInputCapture();
+    }
+    private static boolean macroInputCaptured() {
         return settings.blockPhysicalInputDuringMacros && ((javaMacros != null && javaMacros.executing())
                 || (controller != null && controller.macroRunning()));
     }
@@ -173,6 +182,9 @@ public final class MineControlClient implements ClientModInitializer {
         stopRunningMacros(UiText.get("minecontrol.stop.reason"));
     }
     private static void stopRunningMacros(String reason) {
+        boolean wasApiBlocked = apiInputBlocked;
+        setApiInputBlocked(false);
+        if (wasApiBlocked && !macroActive()) return;
         if (controller != null) controller.coordinator().emergency(reason);
         else if (javaMacros != null) javaMacros.stop();
     }
@@ -197,15 +209,30 @@ public final class MineControlClient implements ClientModInitializer {
         }
     }
 
+    private static boolean macroActive() {
+        return (javaMacros != null && javaMacros.active())
+                || (controller != null && (controller.coordinator().active() || controller.macroRunning()));
+    }
+
     public static void drawMacroStatus(DrawContext graphics) {
-        if (!inputCaptured() && (javaMacros == null || !javaMacros.active()) && (controller == null || !controller.coordinator().active())) return;
+        boolean macroActive = macroActive();
+        if (!apiInputBlocked && !macroActive) return;
         var client = MinecraftClient.getInstance();
-        String name = javaMacros != null && javaMacros.active() ? UiText.status(javaMacros.state()) : controller != null && controller.coordinator().active() ? UiText.status(controller.coordinator().summary()) : UiText.get("minecontrol.hud.json");
+        String name = javaMacros != null && javaMacros.active() ? UiText.status(javaMacros.state())
+                : controller != null && controller.coordinator().active() ? UiText.status(controller.coordinator().summary())
+                : UiText.get("minecontrol.hud.json");
         int maxWidth = Math.max(80, client.getWindow().getScaledWidth() - 24);
-        String running = client.textRenderer.trimToWidth(UiText.get("minecontrol.hud.running") + name, maxWidth);
-        String hint = client.textRenderer.trimToWidth(UiText.get("minecontrol.hud.stop") + stopKeyLabel() + (inputCaptured() ? UiText.get("minecontrol.hud.blocked") : UiText.get("minecontrol.hud.allowed")), maxWidth);
+        String apiStatus = UiText.get(macroInputCaptured() ? "minecontrol.hud.blocked_both" : "minecontrol.hud.blocked_api");
+        String running = client.textRenderer.trimToWidth(macroActive ? UiText.get("minecontrol.hud.running") + name : apiStatus, maxWidth);
+        String hintText = apiInputBlocked
+                ? UiText.get(macroActive ? "minecontrol.hud.stop_and_unblock" : "minecontrol.hud.unblock") + stopKeyLabel()
+                : UiText.get("minecontrol.hud.stop") + stopKeyLabel()
+                        + UiText.get(inputCaptured() ? "minecontrol.hud.blocked" : "minecontrol.hud.allowed");
+        String hint = client.textRenderer.trimToWidth(apiInputBlocked && macroActive ? apiStatus : hintText, maxWidth);
         int panelWidth = Math.max(client.textRenderer.getWidth(running), client.textRenderer.getWidth(hint)) + 12;
-        var lines = controller == null ? java.util.List.<String>of() : controller.coordinator().hudLines();
+        var lines = new java.util.ArrayList<String>();
+        if (apiInputBlocked && macroActive) lines.add(hintText);
+        if (controller != null) lines.addAll(controller.coordinator().hudLines());
         int maxLines = Math.max(0, (client.getWindow().getScaledHeight() - 41) / 13);
         var visibleLines = lines.stream().limit(maxLines).map(line -> client.textRenderer.trimToWidth(line, maxWidth)).toList();
         for (String line : visibleLines) panelWidth = Math.max(panelWidth, client.textRenderer.getWidth(line) + 12);
@@ -263,7 +290,10 @@ public final class MineControlClient implements ClientModInitializer {
             }
         });
         // A dimension transfer replaces ClientLevel without ending the server session.
-        ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> { if (controller != null) controller.worldExited(); });
+        ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> {
+            client.execute(() -> setApiInputBlocked(false));
+            if (controller != null) controller.worldExited();
+        });
         ClientTickEvents.START_CLIENT_TICK.register(client -> {
             pollStopShortcut();
             if (controller != null) controller.tick();

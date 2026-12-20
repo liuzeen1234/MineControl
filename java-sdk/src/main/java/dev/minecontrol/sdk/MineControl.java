@@ -21,6 +21,7 @@ public final class MineControl implements AutoCloseable {
     public enum MacroRole { EXECUTION, DETECTION, SCHEDULER }
     public record MacroInstance(String instance_id, String name, String file, String role, boolean stopping, boolean enabled) {}
     public record Broadcast(long sequence, String channel, long time, String sender, String sender_id, JsonElement data) {}
+    public record InputBlockState(boolean requestedBlocked, boolean effectiveBlocked) {}
     public record Mailbox(List<Broadcast> messages, long dropped) {}
     private final Keys keys = new Keys();
     private final Mouse mouse = new Mouse();
@@ -137,6 +138,10 @@ public final class MineControl implements AutoCloseable {
     public Region region(BlockPos from, BlockPos to) throws IOException {
         return decode(call("region.query", params("from", new int[]{from.x(), from.y(), from.z()},
                 "to", new int[]{to.x(), to.y(), to.z()})), Region.class);
+    }
+    /** Sets the session-wide physical input block. The stop shortcut and world disconnect clear it. */
+    public InputBlockState setPhysicalInputBlocked(boolean blocked) throws IOException {
+        return decode(call("input.block", params("blocked", blocked)), InputBlockState.class);
     }
     public synchronized Status resetInputs() throws IOException {
         Status result = read("input.reset", Status.class);

@@ -184,6 +184,17 @@ public final class Controller {
                 }
                 case "macro.status" -> result = macro.status();
                 case "macro.stop" -> { macro.stop(); result = macro.status(); }
+                case "input.block" -> {
+                    JsonElement value = request.get("blocked");
+                    if (value == null || !value.isJsonPrimitive() || !value.getAsJsonPrimitive().isBoolean())
+                        throw fail("INVALID_ARGUMENT", "blocked must be a boolean");
+                    boolean blocked = value.getAsBoolean();
+                    MineControlClient.setApiInputBlocked(blocked);
+                    var capture = new JsonObject();
+                    capture.addProperty("requestedBlocked", blocked);
+                    capture.addProperty("effectiveBlocked", MineControlClient.inputCaptured());
+                    result = capture;
+                }
                 case "input.reset" -> { macro.stop(); reset(); result = status(); }
                 case "key.tap", "key.down", "key.up", "key.hold" -> {
                     int key = keyCode(string(request, "key"));

@@ -36,7 +36,9 @@ def parser():
         if action == 'hold': item.add_argument('ticks', type=int)
     move = mouse.add_parser('move'); move.add_argument('dx', type=float); move.add_argument('dy', type=float)
     goto = mouse.add_parser('goto'); goto.add_argument('x', type=float); goto.add_argument('y', type=float)
-    sub.add_parser('input').add_subparsers(dest='action', required=True).add_parser('reset')
+    capture = sub.add_parser('input').add_subparsers(dest='action', required=True)
+    capture.add_parser('reset')
+    capture.add_parser('block').add_argument('blocked', choices=['on', 'off'])
     screen = sub.add_parser('wait').add_subparsers(dest='action', required=True).add_parser('screen')
     screen.add_argument('screen'); screen.add_argument('--timeout-ms', type=int, default=10000)
     macro = sub.add_parser('macro').add_subparsers(dest='action', required=True)
@@ -58,6 +60,8 @@ def make_request(args):
         return {'id': uuid.uuid4().hex, 'command': 'region.query', 'from': corners[:3], 'to': corners[3:]}
     if group == 'ui' and action == 'set':
         values['value'] = values['value'] == 'on'
+    if group == 'input' and action == 'block':
+        values['blocked'] = values['blocked'] == 'on'
     if group == 'macro' and action == 'run':
         with open(values.pop('file'), encoding='utf-8') as stream:
             values['script'] = json.load(stream)

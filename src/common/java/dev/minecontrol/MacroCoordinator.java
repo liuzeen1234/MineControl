@@ -284,6 +284,7 @@ public final class MacroCoordinator {
             throw error("STOPPING", "宏系统已暂停或此宏正在停止");
         if (s != null && !"execution".equals(s.role)) throw error("FORBIDDEN", "检测宏和调度宏不能控制游戏");
         if (s != null && command.equals("macro.run")) throw error("FORBIDDEN", "执行宏不能另行启动 JSON 宏");
+        if (s == null && command.equals("input.block")) return null;
         if (s == null && executing()) throw error("MACRO_BUSY", "已有执行宏在运行，请稍后重试");
         if (s != null && jsonRunning.getAsBoolean()) throw error("MACRO_BUSY", "已有 JSON 执行宏在运行");
         return null;

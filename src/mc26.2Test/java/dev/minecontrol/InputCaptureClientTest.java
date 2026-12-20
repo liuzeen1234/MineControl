@@ -13,7 +13,10 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.*;
 import net.minecraft.network.chat.Component;
 import org.lwjgl.glfw.GLFW;
+import java.io.*;
 import java.lang.reflect.*;
+import java.net.Socket;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.*;
 import java.util.*;
 import java.util.concurrent.*;
@@ -26,6 +29,8 @@ public final class InputCaptureClientTest implements ClientModInitializer {
     private int stage, waitingTicks;
     private long started;
     private Controller controller;
+    private int apiPort;
+    private CompletableFuture<JsonObject> apiResponse;
     private KeyMapping stopKey;
     private String originalStop;
     private float originalYaw;
@@ -51,6 +56,7 @@ public final class InputCaptureClientTest implements ClientModInitializer {
             Files.delete(config.resolve("input-capture-test.trigger"));
             MineControlClient.javaMacros().resume();
             started = System.nanoTime();
+            apiPort = Config.load(config.resolve("minecontrol.json")).port;
             controller = (Controller) field(MineControlClient.class, "controller").get(null);
             stopKey = (KeyMapping) field(MineControlClient.class, "stopMacro").get(null);
             originalStop = stopKey.saveString();
@@ -172,12 +178,86 @@ public final class InputCaptureClientTest implements ClientModInitializer {
                         ? GLFW.GLFW_CURSOR_DISABLED : GLFW.GLFW_CURSOR_NORMAL;
                 check(GLFW.glfwGetInputMode(client.getWindow().handle(), GLFW.GLFW_CURSOR) == expected,
                         "cursor capture restored only when game has focus");
+                client.options.keyUp.setDown(true);
+                apiBlock(true, 10);
+            }
+            case 10 -> {
+                checkApiState(true, true);
+                check(!client.options.keyUp.isDown(), "API block clears a pre-held key");
+                rawKey(client, GLFW.GLFW_KEY_W, GLFW.GLFW_PRESS);
+                rawKey(client, GLFW.GLFW_KEY_T, GLFW.GLFW_PRESS);
+                rawButton(client, GLFW.GLFW_PRESS);
+                check(!client.options.keyUp.isDown() && !client.mouseHandler.isLeftPressed() && client.gui.screen() == null,
+                        "API block intercepts physical keyboard, chat and mouse");
+                pending = command("key.tap", "key", "f2");
+                stage = 11;
+            }
+            case 11 -> apiBlock(false, 12);
+            case 12 -> {
+                checkApiState(false, false);
+                rawKey(client, GLFW.GLFW_KEY_W, GLFW.GLFW_PRESS);
+                check(client.options.keyUp.isDown(), "another TCP connection restores physical input");
+                rawKey(client, GLFW.GLFW_KEY_W, GLFW.GLFW_RELEASE);
+                apiBlock(true, 13);
+            }
+            case 13 -> {
+                checkApiState(true, true);
+                MineControlClient.javaMacros().resume();
+                pending = command("macro.run", "script", JsonParser.parseString("[{\"wait\":10000}]"));
+                stage = 14;
+            }
+            case 14 -> {
+                check(controller.macroRunning(), "macro runs alongside API block");
+                pending = command("key.tap", "key", "f2");
+                stage = 15;
+            }
+            case 15 -> apiBlock(false, 16);
+            case 16 -> {
+                checkApiState(false, true);
+                apiBlock(true, 17);
+            }
+            case 17 -> {
+                checkApiState(true, true);
+                pending = command("macro.stop");
+                stage = 18;
+            }
+            case 18 -> {
+                check(!controller.macroRunning() && MineControlClient.inputCaptured(), "API block outlives macro execution");
+                rawKey(client, GLFW.GLFW_KEY_F9, GLFW.GLFW_PRESS);
+                check(!MineControlClient.inputCaptured(), "physical F9 clears API block");
                 restoreStopKey();
                 writeReport("passed", "");
                 MineControlClient.LOG.info("Input capture in-client checks passed: {}", passed);
                 stage = -1;
             }
         }
+    }
+    private void apiBlock(boolean blocked, int nextStage) {
+        apiResponse = CompletableFuture.supplyAsync(() -> {
+            try (var socket = new Socket("127.0.0.1", apiPort)) {
+                socket.setSoTimeout(5000);
+                var request = new JsonObject();
+                request.addProperty("id", "api-input-block");
+                request.addProperty("command", "input.block");
+                request.addProperty("blocked", blocked);
+                socket.getOutputStream().write((request + "\n").getBytes(StandardCharsets.UTF_8));
+                var reader = new BufferedReader(new InputStreamReader(socket.getInputStream(), StandardCharsets.UTF_8));
+                var response = JsonParser.parseString(reader.readLine()).getAsJsonObject();
+                if (!response.get("ok").getAsBoolean()) throw new AssertionError(response);
+                return response.getAsJsonObject("result");
+            } catch (IOException e) {
+                throw new UncheckedIOException(e);
+            }
+        });
+        pending = apiResponse;
+        stage = nextStage;
+    }
+    private void checkApiState(boolean requested, boolean effective) {
+        var result = apiResponse.join();
+        check(result.get("requestedBlocked").getAsBoolean() == requested
+                        && result.get("effectiveBlocked").getAsBoolean() == effective
+                        && MineControlClient.inputCaptured() == effective,
+                "TCP input.block returns requested=" + requested + ", effective=" + effective);
     }
     private CompletableFuture<JsonObject> command(String command, Object... values) {
         var request = new JsonObject(); request.addProperty("id", "input-capture-test"); request.addProperty("command", command);
