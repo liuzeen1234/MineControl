@@ -16,7 +16,8 @@ public final class Controller {
     private final Config config;
     private final Queue<Job> queue = new ConcurrentLinkedQueue<>();
     private final List<Job> waits = new ArrayList<>();
-    private final Map<Integer, Long> keys = new ConcurrentHashMap<>();
+    private record HeldKey(long expiresAt, boolean asPhysical) {}
+    private final Map<Integer, HeldKey> keys = new ConcurrentHashMap<>();
     private final Map<Integer, Long> buttons = new HashMap<>();
     private final MacroEngine macro = new MacroEngine(this::reset);
     private long tick;
@@ -55,7 +56,7 @@ public final class Controller {
         coordinator.tick();
         MineControlClient.updateInputCapture();
 
-        for (int key : new ArrayList<>(keys.keySet())) if (tick >= keys.get(key)) keyState(key, false, 0);
+        for (int key : new ArrayList<>(keys.keySet())) if (tick >= keys.get(key).expiresAt()) keyState(key, false, 0, false);
         for (int button : new ArrayList<>(buttons.keySet())) if (tick >= buttons.get(button)) buttonState(button, false, 0);
         // Focus changes and screens can reset bindings. Reassert only our held inputs.
         for (int key : keys.keySet()) KeyMapping.set(InputConstants.getKey(new net.minecraft.client.input.KeyEvent(key, 0, 0)), true);
@@ -102,7 +103,28 @@ public final class Controller {
         JsonObject request = job.request;
         try {
             String command = string(request, "command");
-            JsonElement managed = coordinator.handle(request, request.has("_internal_macro"));
+            boolean internal = request.has("_internal_macro");
+            boolean asPhysical = false;
+            if (command.startsWith("key.") && request.has("as_physical")) {
+                var mode = request.get("as_physical");
+                if (!command.equals("key.tap") || !mode.isJsonPrimitive() || !mode.getAsJsonPrimitive().isBoolean())
+                    throw fail("INVALID_ARGUMENT", "as_physical must be a boolean on key.tap");
+                asPhysical = mode.getAsBoolean();
+            }
+            if (!internal && !request.has("macro_token") && coordinator.executing()) {
+                if (asPhysical && worldReady() && MineControlClient.handleMacroSettingsKey(
+                        client.getWindow().handle(), keyCode(string(request, "key")))) {
+                    job.future.complete(success(request, status()));
+                    return;
+                }
+                if (client.gui.screen() instanceof MacroSettingsScreen
+                        && Set.of("ui.click", "ui.set", "ui.type").contains(command)) {
+                    widgetCommand(request, command);
+                    job.future.complete(success(request, status()));
+                    return;
+                }
+            }
+            JsonElement managed = coordinator.handle(request, internal);
             if (managed != null) { job.future.complete(success(request, managed)); return; }
             // Explicit rejection before any game side effect: safe for the SDK to retry.
             // Menu input is valid before joining a world; terrain loading still blocks it.
@@ -201,7 +223,7 @@ public final class Controller {
                     boolean down = !command.equals("key.up");
                     int duration = command.equals("key.tap") ? 1 : command.equals("key.hold") ? duration(request) : config.maxHoldTicks;
                     if (down && keys.containsKey(key)) throw fail("INPUT_HELD", "Key is already held; release it first");
-                    keyState(key, down, duration); result = status();
+                    keyState(key, down, duration, asPhysical); result = status();
                 }
                 case "mouse.click", "mouse.down", "mouse.up", "mouse.hold" -> {
                     int button = switch (string(request, "button").toLowerCase(Locale.ROOT)) {
@@ -276,10 +298,14 @@ public final class Controller {
         return mods;
     }
     private boolean held(int a, int b) { return InputConstants.isKeyDown(a) || InputConstants.isKeyDown(b); }
-    private void keyState(int key, boolean down, int ticks) {
-        if (down) keys.put(key, tick + ticks); else if (keys.remove(key) == null) return;
-        SimulatedInput.run(() -> ((KeyboardInvoker) client.keyboardHandler).minecontrol$key(client.getWindow().handle(),
-                down ? InputConstants.PRESS : InputConstants.RELEASE, new net.minecraft.client.input.KeyEvent(key, org.lwjgl.sdl.SDLKeyboard.SDL_GetKeyFromScancode(key, (short) mods(), false), mods())));
+    private void keyState(int key, boolean down, int ticks, boolean asPhysical) {
+        var held = down ? new HeldKey(tick + ticks, asPhysical) : keys.remove(key);
+        if (held == null) return;
+        if (down) keys.put(key, held);
+        Runnable event = () -> ((KeyboardInvoker) client.keyboardHandler).minecontrol$key(client.getWindow().handle(),
+                down ? InputConstants.PRESS : InputConstants.RELEASE, new net.minecraft.client.input.KeyEvent(key, org.lwjgl.sdl.SDLKeyboard.SDL_GetKeyFromScancode(key, (short) mods(), false), mods()));
+        if (held.asPhysical()) event.run();
+        else SimulatedInput.run(event);
     }
     private void buttonState(int button, boolean down, int ticks) {
         if (down) buttons.put(button, tick + ticks); else if (buttons.remove(button) == null) return;
@@ -287,7 +313,7 @@ public final class Controller {
                 new net.minecraft.client.input.MouseButtonInfo(button, mods()), down ? InputConstants.PRESS : InputConstants.RELEASE));
     }
     private void reset() {
-        for (int key : new ArrayList<>(keys.keySet())) keyState(key, false, 0);
+        for (int key : new ArrayList<>(keys.keySet())) keyState(key, false, 0, false);
         for (int button : new ArrayList<>(buttons.keySet())) buttonState(button, false, 0);
     }
     public void stop() {

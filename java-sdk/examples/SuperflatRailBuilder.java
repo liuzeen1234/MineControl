@@ -299,8 +299,13 @@ public final class SuperflatRailBuilder {
 
     private void place(BlockPos pos, String item) throws Exception {
         String existing = block(pos, false);
-        if (id(existing).equals(item)) return;
-        if (!existing.isEmpty()) throw at("铺设位置已有方块", pos);
+        String existingId = id(existing);
+        if (existingId.equals(item)) return;
+        switch (existingId) {
+            case "" -> {}
+            case "minecraft:brown_mushroom", "minecraft:red_mushroom" -> clearMushroom(pos, existingId);
+            default -> throw at("铺设位置已有方块", pos);
+        }
         select(item);
         var floor = offset(pos, 0, -1, 0);
         aim(floor, 1);
@@ -309,6 +314,22 @@ public final class SuperflatRailBuilder {
             throw at("无法瞄准地面顶面", pos);
         click();
         awaitBlock(pos, item, null);
+    }
+
+    private void clearMushroom(BlockPos pos, String mushroom) throws Exception {
+        aim(pos, .13);
+        var target = mc.observe().target();
+        if (target == null || !"block".equals(target.kind()) || !pos.equals(target.pos())
+                || !mushroom.equals(target.id()))
+            throw at("无法确认挡路的蘑菇", pos);
+        mc.mouse().click(MineControl.MouseButton.LEFT);
+        for (int i = 0; i < 12; i++) {
+            String state = block(pos, false);
+            if (state.isEmpty()) return;
+            if (!mushroom.equals(id(state))) throw at("铺设位置已有方块", pos);
+            mc.waitTicks(1);
+        }
+        throw at("未确认蘑菇已清除", pos);
     }
 
     private void enableLever(BlockPos pos) throws Exception {

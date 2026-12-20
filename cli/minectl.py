@@ -29,6 +29,8 @@ def parser():
     keys = sub.add_parser('key').add_subparsers(dest='action', required=True)
     for action in ['tap', 'down', 'up', 'hold']:
         item = keys.add_parser(action); item.add_argument('key')
+        if action == 'tap':
+            item.add_argument('--as-physical', action='store_true', default=argparse.SUPPRESS)
         if action == 'hold': item.add_argument('ticks', type=int)
     mouse = sub.add_parser('mouse').add_subparsers(dest='action', required=True)
     for action in ['click', 'down', 'up', 'hold']:
