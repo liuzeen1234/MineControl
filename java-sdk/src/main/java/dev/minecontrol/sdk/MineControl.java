@@ -243,18 +243,19 @@ public final class MineControl implements AutoCloseable {
         for (int i = 0; i < pairs.length; i += 2) result.add((String) pairs[i], GSON.toJsonTree(pairs[i + 1]));
         return result;
     }
-    /** Waits through world loading only when the Mod explicitly rejected execution.
+    /** Retries explicit rejections during world loading and while another block scan is running.
      * Transport failures and other errors are never retried (the action may have happened).
      */
     public synchronized JsonElement call(String command, JsonObject arguments) throws IOException {
         while (true) {
             try { return callOnce(command, arguments); }
             catch (CommandException e) {
-                if (!e.code().equals("WORLD_LOADING")) throw e;
+                boolean waitingForScan = command.equals("detection.scan") && e.code().equals("SCAN_BUSY");
+                if (!waitingForScan && !e.code().equals("WORLD_LOADING")) throw e;
                 try { wait(100); }
                 catch (InterruptedException interrupted) {
                     Thread.currentThread().interrupt();
-                    throw new InterruptedIOException("Interrupted while waiting for world loading");
+                    throw new InterruptedIOException("Interrupted while waiting to retry " + command);
                 }
             }
         }

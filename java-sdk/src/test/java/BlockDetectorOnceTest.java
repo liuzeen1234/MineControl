@@ -11,6 +11,7 @@ public final class BlockDetectorOnceTest {
         for (boolean empty : new boolean[]{false,true}) {
             Path dir=Files.createTempDirectory("block-once-");
             var scans=new AtomicInteger(); var marks=new AtomicInteger();
+            var waiting=new AtomicBoolean(true);
             var exit=new AtomicReference<String>(); var failure=new AtomicReference<Throwable>();
             try (var listener=new ServerSocket(0,16,InetAddress.getLoopbackAddress())) {
                 var server=new Thread(() -> {
@@ -24,6 +25,18 @@ public final class BlockDetectorOnceTest {
                                 case "status" -> result.addProperty("world_loaded",true);
                                 case "macro.heartbeat" -> result.addProperty("stopping",false);
                                 case "detection.scan" -> {
+                                    if (waiting.getAndSet(false)) {
+                                        if (!request.get("begin").getAsBoolean()) throw new AssertionError("missing queued begin");
+                                        var response = new JsonObject();
+                                        response.add("id", request.get("id"));
+                                        response.addProperty("ok", false);
+                                        var error = new JsonObject();
+                                        error.addProperty("code", "SCAN_BUSY");
+                                        error.addProperty("message", "another scan is running");
+                                        response.add("error", error);
+                                        socket.getOutputStream().write((response+"\n").getBytes(java.nio.charset.StandardCharsets.UTF_8));
+                                        continue;
+                                    }
                                     int batch=scans.incrementAndGet();
                                     if (batch==1 && !request.get("begin").getAsBoolean()) throw new AssertionError("missing begin");
                                     if (batch>1 && (!request.get("scan_id").getAsString().equals("one") || batch>2)) throw new AssertionError("unexpected rescan");

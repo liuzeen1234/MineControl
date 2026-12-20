@@ -90,6 +90,10 @@ public final class MacroCoordinator {
                 }).findFirst().orElse(null);
     }
     public synchronized boolean active() { return !sessions.isEmpty(); }
+    synchronized boolean sessionRunning(String token) {
+        Session session = sessions.get(token);
+        return session != null && !session.stopping && !session.closing;
+    }
     public synchronized List<String> hudLines() {
         return sessions.values().stream().flatMap(s -> s.hudLines.stream()).toList();
     }

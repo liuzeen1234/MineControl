@@ -2,6 +2,7 @@ package dev.minecontrol;
 
 import com.google.gson.*;
 import java.util.*;
+import java.util.concurrent.TimeUnit;
 import net.minecraft.client.Minecraft;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
@@ -14,10 +15,12 @@ import net.minecraft.world.level.storage.LevelResource;
 final class BlockDetection {
     static final List<String> TYPES = List.of("spawner", "end_portal_frame", "iron_door", "iron_bars", "iron_chain", "rail", "reinforced_deepslate", "vault", "budding_amethyst", "crying_obsidian", "wet_sponge");
     static final List<String> NAMES = List.of("刷怪笼", "末地框架", "铁门", "铁栏杆", "锁链", "普通铁轨", "强化深板岩", "试炼宝库", "紫水晶母岩", "哭泣的黑曜石", "潮湿的海绵");
+    private static final long SCAN_IDLE_TIMEOUT = TimeUnit.SECONDS.toNanos(30);
     private Object level;
     private final ArrayDeque<int[]> pending = new ArrayDeque<>();
     private int section;
-    private String scanId, scanWorld, scanDimension;
+    private String scanId, scanWorld, scanDimension, scanOwner;
+    private long lastBatch;
     static int type(BlockState state) {
         int type = state.is(Blocks.SPAWNER) ? 0 : state.is(Blocks.END_PORTAL_FRAME) ? 1
                 : state.is(Blocks.IRON_DOOR) ? 2 : state.is(Blocks.IRON_BARS) ? 3
@@ -32,9 +35,18 @@ final class BlockDetection {
         if (mc.getCurrentServer() == null) throw new IllegalStateException("Cannot identify current server");
         return "server:" + mc.getCurrentServer().ip;
     }
-    JsonObject scan(Minecraft mc, JsonObject request) {
+    JsonObject scan(Minecraft mc, JsonObject request, MacroCoordinator coordinator) {
+        String owner = request.has("macro_token") ? request.get("macro_token").getAsString() : null;
+        long now = System.nanoTime();
+        if (!pending.isEmpty() && (level != mc.level || now - lastBatch >= SCAN_IDLE_TIMEOUT
+                || (scanOwner != null && !coordinator.sessionRunning(scanOwner)))) {
+            pending.clear();
+            scanId = null;
+        }
         if (request.has("begin") && request.get("begin").getAsBoolean()) {
-            level = mc.level; pending.clear(); section = 0;
+            if (!pending.isEmpty()) throw new MacroCoordinator.Error("SCAN_BUSY", "等待当前方块扫描结束");
+            scanOwner = owner;
+            level = mc.level; section = 0;
             scanId = UUID.randomUUID().toString(); scanWorld = world(mc);
             scanDimension = mc.level.dimension().identifier().toString();
             int radius = mc.options.renderDistance().get();
@@ -44,7 +56,8 @@ final class BlockDetection {
                 if (mc.level.getChunkSource().getChunk(x,z,ChunkStatus.FULL,false) != null) chunks.add(new int[]{x,z});
             chunks.sort(Comparator.comparingInt(p -> Math.max(Math.abs(p[0]-cx), Math.abs(p[1]-cz))));
             pending.addAll(chunks);
-        } else if (scanId == null || !request.has("scan_id") || !scanId.equals(request.get("scan_id").getAsString())) {
+        } else if (scanId == null || !Objects.equals(scanOwner, owner)
+                || !request.has("scan_id") || !scanId.equals(request.get("scan_id").getAsString())) {
             throw new IllegalArgumentException("Scan expired; begin a new scan");
         }
         if (level != mc.level || !scanWorld.equals(world(mc))) throw new IllegalStateException("World changed during scan");
@@ -67,6 +80,7 @@ final class BlockDetection {
             }
             break;
         }
+        lastBatch = System.nanoTime();
         var result = new JsonObject(); result.addProperty("world", scanWorld);
         result.addProperty("dimension", scanDimension); result.addProperty("scan_id", scanId);
         result.addProperty("complete", pending.isEmpty()); result.add("hits", hits); return result;

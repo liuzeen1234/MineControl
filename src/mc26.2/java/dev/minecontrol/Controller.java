@@ -173,7 +173,7 @@ public final class Controller {
                     client.player.closeContainer(); result = status();
                 }
                 case "region.query" -> result = region(request);
-                case "detection.scan" -> result = blockDetection.scan(client, request);
+                case "detection.scan" -> result = blockDetection.scan(client, request, coordinator);
                 case "detection.mark" -> result = BlockDetection.mark(client, request);
                 case "observe" -> {
                     try { result = Observation.capture(client, tick); }
