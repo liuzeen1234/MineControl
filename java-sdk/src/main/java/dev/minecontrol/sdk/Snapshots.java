@@ -26,6 +26,9 @@ public final class Snapshots {
             @SerializedName("gui_width") int guiWidth, @SerializedName("gui_height") int guiHeight,
             @SerializedName("cursor_x") double cursorX, @SerializedName("cursor_y") double cursorY) {}
     public record BlockPos(int x, int y, int z) {}
+    public record Sign(String id, BlockPos pos, List<String> front, List<String> back) {}
+    public record SignScan(String source, String dimension, long tick, int[] from, int[] to,
+            long volume, @SerializedName("sign_count") int signCount, List<Sign> signs) {}
     public record NearbyPlayer(String uuid, String name, double distance) {}
     public record Position(double x, double y, double z, BlockPos block,
             double yaw, double pitch, String dimension, long tick) {}

@@ -7,6 +7,7 @@ public final class ProtocolTest {
         MacroTest.run();
         MacroCoordinatorTest.run();
         RegionQueryTest.run();
+        SignQueryTest.run();
         MacroFilesTest.run();
         require(!SimulatedInput.active(), "normal input origin");
         try {

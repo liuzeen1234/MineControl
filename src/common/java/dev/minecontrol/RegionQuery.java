@@ -37,11 +37,14 @@ public final class RegionQuery {
         }
         return result;
     }
-    public static JsonObject scan(Range r, int minY, int maxYExclusive, BiPredicate<Integer,Integer> loaded, Reader reader, String dimension, long tick) {
+    public static void validate(Range r, int minY, int maxYExclusive, BiPredicate<Integer,Integer> loaded) {
         if (r.y1 < minY || r.y2 >= maxYExclusive) throw new Error("OUT_OF_HEIGHT", "Region must be within world build height");
         for (int cz = Math.floorDiv(r.z1,16); cz <= Math.floorDiv(r.z2,16); cz++)
             for (int cx = Math.floorDiv(r.x1,16); cx <= Math.floorDiv(r.x2,16); cx++)
                 if (!loaded.test(cx,cz)) throw new Error("CHUNK_NOT_LOADED", "Client chunk not loaded: " + cx + "," + cz);
+    }
+    public static JsonObject scan(Range r, int minY, int maxYExclusive, BiPredicate<Integer,Integer> loaded, Reader reader, String dimension, long tick) {
+        validate(r, minY, maxYExclusive, loaded);
         var text = new StringBuilder("# MCBLUEPRINT v3\n# name: region_query\n# size: ")
                 .append(r.x2-r.x1+1).append('x').append(r.y2-r.y1+1).append('x').append(r.z2-r.z1+1)
                 .append("\n# source: client_snapshot; air omitted; unloaded chunks rejected\n\n## BLOCKS\n\n");

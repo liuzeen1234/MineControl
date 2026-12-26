@@ -88,7 +88,7 @@ public final class Controller {
     private boolean loadingScreen() { return client.currentScreen instanceof net.minecraft.client.gui.screen.DownloadingTerrainScreen; }
     public void worldExited() { coordinator.enqueueWorldExit("连接断开或退出世界"); }
     private static boolean needsWorld(String command) {
-        return Set.of("position", "observe", "inventory", "players.nearby", "region.query", "chat.command").contains(command)
+        return Set.of("position", "observe", "inventory", "players.nearby", "region.query", "signs.query", "chat.command").contains(command)
                 || command.startsWith("key.") || command.startsWith("mouse.");
     }
     private CompletableFuture<JsonObject> macroCommand(JsonObject request) {
@@ -118,6 +118,7 @@ public final class Controller {
                     result = Observation.inventory(client, tick);
                 }
                 case "region.query" -> result = region(request);
+                case "signs.query" -> result = signs(request);
                 case "observe" -> {
                     try { result = Observation.capture(client, tick); }
                     catch (IllegalStateException e) { throw fail("OBSERVATION_FAILED", e.getMessage()); }
@@ -298,6 +299,22 @@ public final class Controller {
         block.addProperty("y", (int)Math.floor(client.player.getY())); block.addProperty("z", (int)Math.floor(client.player.getZ()));
         r.add("block", block); r.addProperty("yaw", client.player.getYaw()); r.addProperty("pitch", client.player.getPitch());
         return r;
+    }
+    private JsonObject signs(JsonObject request) {
+        if (client.world == null) throw fail("NO_WORLD", "No client world loaded");
+        var range = SignQuery.parse(request);
+        return SignQuery.scan(range, client.world.getBottomY(), client.world.getTopY(), client.world::isChunkLoaded, (x,y,z) -> {
+            var pos = new net.minecraft.util.math.BlockPos(x,y,z);
+            if (!(client.world.getBlockEntity(pos) instanceof net.minecraft.block.entity.SignBlockEntity sign)) return null;
+            var entry = new JsonObject();
+            entry.addProperty("id", net.minecraft.registry.Registries.BLOCK.getId(client.world.getBlockState(pos).getBlock()).toString());
+            for (boolean front : new boolean[]{true, false}) {
+                var lines = new JsonArray();
+                for (var message : sign.getText(front).getMessages(false)) lines.add(message.getString());
+                entry.add(front ? "front" : "back", lines);
+            }
+            return entry;
+        }, client.world.getRegistryKey().getValue().toString(), tick);
     }
     private JsonObject region(JsonObject request) {
         var range = RegionQuery.parse(request);

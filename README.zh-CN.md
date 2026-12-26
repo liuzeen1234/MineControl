@@ -302,3 +302,10 @@ python3 cli/vein_miner.py --seconds 600 --out vein-results
 使用 `./gradlew build -Pmc=26.3` 构建，`./gradlew runClient -Pmc=26.3` 启动独立的 `run-26.3` 测试实例。需要 Java 25、Fabric Loader 0.19.5+、Fabric API 0.161.0+26.3。产物为 `build/libs/minecontrol-mc26.3-1.0.0.jar`。26.3 的独立 SDL 输入适配位于 `src/mc26.3/java`，保留 CLI 按键名称和左右鼠标按钮语义；宏仍单独打包，由用户手动添加。`./gradlew inputCaptureTestJar -Pmc=26.3` 可构建该版本专用的输入隔离探针，触发文件和报告路径同前文。26.2 仍为默认目标。
 
 26.3 的构建、菜单键鼠及 31 项世界内输入隔离回归已通过，具体范围见 [26.3 测试记录](docs/compatibility-26.3/README.md)。
+
+### 读取告示牌正反面
+
+`./minectl signs 100 64 200` 读取指定坐标；
+`./minectl signs 100 64 200 110 70 210` 扫描包含端点的区间。
+结果中每块告示牌的 `front`、`back` 分别保存正反面四行纯文本（包括空行）。
+只读客户端已加载区块，单次最多 32768 格。详见 [协议](docs/PROTOCOL.md#告示牌查询signsquery)。

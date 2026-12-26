@@ -148,3 +148,17 @@ F9或调度的system.pause只暂停宏指令：拒绝新宏注册/启动、JSON�
 
 `detection.mark` 成功返回 `marked: true`，并增加 `operation: created` 或
 `already_exists`，用于区分新增标注和重复标注。
+
+## 告示牌查询（signs.query）
+
+单点：`{"id":"s1","command":"signs.query","pos":[100,64,200]}`。
+区间：`{"id":"s2","command":"signs.query","from":[100,64,200],"to":[110,70,210]}`。
+两个角可按任意方向指定，包含端点。单点也可用相同的 from/to。
+
+CLI：`./minectl signs 100 64 200` 或 `./minectl signs 100 64 200 110 70 210`。
+返回 `source`、`dimension`、`tick`、标准化 `from/to`、`volume`、`sign_count` 和 `signs`。
+每个告示牌包含 `id`、`pos:{x,y,z}`、`front` 和 `back`；两面均为按行排列的四个纯文本字符串，保留空行，去除文字样式。支持普通、墙上和悬挂告示牌；无告示牌时返回空数组。
+
+只读取客户端已同步的文字，不要求准星对准、不要求 OP，也不发送服务端 NBT 查询。
+最多查询 32768 格，超限返回 REGION_TOO_LARGE；区间包含未加载区块时返回 CHUNK_NOT_LOADED，越过世界高度返回 OUT_OF_HEIGHT，响应过大返回 RESPONSE_TOO_LARGE，请拆分查询。
+不会自动加载区块，也无法读取服务端未同步或隐藏的文字；空文字仅表示客户端当前快照。

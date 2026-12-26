@@ -91,7 +91,7 @@ public final class Controller {
     private boolean loadingScreen() { return client.gui.screen() instanceof net.minecraft.client.gui.screens.LevelLoadingScreen; }
     public void worldExited() { coordinator.enqueueWorldExit("连接断开或退出世界"); }
     private static boolean needsWorld(String command) {
-        return Set.of("position", "observe", "inventory", "inventory.swap_hotbar", "container", "players.nearby", "region.query", "detection.scan", "detection.mark", "chat.command").contains(command)
+        return Set.of("position", "observe", "inventory", "inventory.swap_hotbar", "container", "players.nearby", "region.query", "signs.query", "detection.scan", "detection.mark", "chat.command").contains(command)
                 || command.startsWith("key.") || command.startsWith("mouse.") || command.startsWith("container.");
     }
     private CompletableFuture<JsonObject> macroCommand(JsonObject request) {
@@ -173,6 +173,7 @@ public final class Controller {
                     client.player.closeContainer(); result = status();
                 }
                 case "region.query" -> result = region(request);
+                case "signs.query" -> result = signs(request);
                 case "detection.scan" -> result = blockDetection.scan(client, request, coordinator);
                 case "detection.mark" -> result = BlockDetection.mark(client, request);
                 case "observe" -> {
@@ -391,6 +392,22 @@ public final class Controller {
         block.addProperty("y", (int)Math.floor(client.player.getY())); block.addProperty("z", (int)Math.floor(client.player.getZ()));
         r.add("block", block); r.addProperty("yaw", client.player.getYRot()); r.addProperty("pitch", client.player.getXRot());
         return r;
+    }
+    private JsonObject signs(JsonObject request) {
+        if (client.level == null) throw fail("NO_WORLD", "No client world loaded");
+        var range = SignQuery.parse(request);
+        return SignQuery.scan(range, client.level.getMinY(), client.level.getMaxY() + 1, (cx,cz) -> client.level.isLoaded(new net.minecraft.core.BlockPos(cx * 16, client.level.getMinY(), cz * 16)), (x,y,z) -> {
+            var pos = new net.minecraft.core.BlockPos(x,y,z);
+            if (!(client.level.getBlockEntity(pos) instanceof net.minecraft.world.level.block.entity.SignBlockEntity sign)) return null;
+            var entry = new JsonObject();
+            entry.addProperty("id", net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(client.level.getBlockState(pos).getBlock()).toString());
+            for (boolean front : new boolean[]{true, false}) {
+                var lines = new JsonArray();
+                for (var message : sign.getText(front).getMessages(false)) lines.add(message.getString());
+                entry.add(front ? "front" : "back", lines);
+            }
+            return entry;
+        }, client.level.dimension().identifier().toString(), tick);
     }
     private JsonObject region(JsonObject request) {
         var range = RegionQuery.parse(request);

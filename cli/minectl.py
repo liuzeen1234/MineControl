@@ -21,6 +21,8 @@ def parser():
     region = sub.add_parser('region', help='query an inclusive coordinate box as MCBLUEPRINT v3')
     region.add_argument('corners', type=int, nargs=6, metavar='N', help='x1 y1 z1 x2 y2 z2')
     region.add_argument('--text', action='store_true', help='print only the v3 blueprint')
+    signs = sub.add_parser('signs', help='read both sides of signs at a point or inclusive box')
+    signs.add_argument('corners', type=int, nargs='+', metavar='N', help='x y z or x1 y1 z1 x2 y2 z2')
     ui = sub.add_parser('ui').add_subparsers(dest='action', required=True)
     ui.add_parser('list')
     click = ui.add_parser('click'); click.add_argument('widget', type=int)
@@ -56,6 +58,11 @@ def make_request(args):
     action = values.pop('action', None)
     for name in ['port', 'timeout']:
         values.pop(name)
+    if group == 'signs':
+        corners = values.pop('corners')
+        if len(corners) not in (3, 6):
+            raise ValueError('signs expects 3 or 6 coordinates')
+        return {'id': uuid.uuid4().hex, 'command': 'signs.query', 'from': corners[:3], 'to': corners[3:] if len(corners) == 6 else corners[:3]}
     if group == 'region':
         corners = values.pop('corners')
         values.pop('text', None)

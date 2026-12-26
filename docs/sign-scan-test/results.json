@@ -1,0 +1,607 @@
+{
+  "version": "26.2",
+  "checks": [
+    {
+      "check": "region: standing, wall and hanging signs; both sides and empty lines",
+      "fixtures": [
+        {
+          "pos": [
+            -1,
+            110,
+            2
+          ],
+          "block": "oak_sign[rotation=0]",
+          "front": [
+            "正面中文",
+            "第二行",
+            "",
+            "末行"
+          ],
+          "back": [
+            "背面中文",
+            "",
+            "Back 3",
+            "背面末行"
+          ]
+        },
+        {
+          "pos": [
+            0,
+            110,
+            2
+          ],
+          "block": "spruce_wall_sign[facing=north]",
+          "front": [
+            "墙牌正面",
+            "A",
+            "B",
+            "C"
+          ],
+          "back": [
+            "墙牌背面",
+            "1",
+            "",
+            "4"
+          ]
+        },
+        {
+          "pos": [
+            1,
+            110,
+            2
+          ],
+          "block": "oak_hanging_sign[attached=true,rotation=0]",
+          "front": [
+            "悬挂牌正面",
+            "",
+            "三",
+            "四"
+          ],
+          "back": [
+            "悬挂牌背面",
+            "二",
+            "",
+            "四"
+          ]
+        }
+      ],
+      "result": {
+        "source": "client_snapshot",
+        "dimension": "minecraft:overworld",
+        "tick": 1718,
+        "from": [
+          -1,
+          110,
+          2
+        ],
+        "to": [
+          1,
+          110,
+          2
+        ],
+        "volume": 3,
+        "sign_count": 3,
+        "signs": [
+          {
+            "id": "minecraft:oak_sign",
+            "front": [
+              "正面中文",
+              "第二行",
+              "",
+              "末行"
+            ],
+            "back": [
+              "背面中文",
+              "",
+              "Back 3",
+              "背面末行"
+            ],
+            "pos": {
+              "x": -1,
+              "y": 110,
+              "z": 2
+            }
+          },
+          {
+            "id": "minecraft:spruce_wall_sign",
+            "front": [
+              "墙牌正面",
+              "A",
+              "B",
+              "C"
+            ],
+            "back": [
+              "墙牌背面",
+              "1",
+              "",
+              "4"
+            ],
+            "pos": {
+              "x": 0,
+              "y": 110,
+              "z": 2
+            }
+          },
+          {
+            "id": "minecraft:oak_hanging_sign",
+            "front": [
+              "悬挂牌正面",
+              "",
+              "三",
+              "四"
+            ],
+            "back": [
+              "悬挂牌背面",
+              "二",
+              "",
+              "四"
+            ],
+            "pos": {
+              "x": 1,
+              "y": 110,
+              "z": 2
+            }
+          }
+        ]
+      }
+    },
+    {
+      "check": "point: oak_sign[rotation=0]",
+      "result": {
+        "source": "client_snapshot",
+        "dimension": "minecraft:overworld",
+        "tick": 1719,
+        "from": [
+          -1,
+          110,
+          2
+        ],
+        "to": [
+          -1,
+          110,
+          2
+        ],
+        "volume": 1,
+        "sign_count": 1,
+        "signs": [
+          {
+            "id": "minecraft:oak_sign",
+            "front": [
+              "正面中文",
+              "第二行",
+              "",
+              "末行"
+            ],
+            "back": [
+              "背面中文",
+              "",
+              "Back 3",
+              "背面末行"
+            ],
+            "pos": {
+              "x": -1,
+              "y": 110,
+              "z": 2
+            }
+          }
+        ]
+      }
+    },
+    {
+      "check": "point: spruce_wall_sign[facing=north]",
+      "result": {
+        "source": "client_snapshot",
+        "dimension": "minecraft:overworld",
+        "tick": 1720,
+        "from": [
+          0,
+          110,
+          2
+        ],
+        "to": [
+          0,
+          110,
+          2
+        ],
+        "volume": 1,
+        "sign_count": 1,
+        "signs": [
+          {
+            "id": "minecraft:spruce_wall_sign",
+            "front": [
+              "墙牌正面",
+              "A",
+              "B",
+              "C"
+            ],
+            "back": [
+              "墙牌背面",
+              "1",
+              "",
+              "4"
+            ],
+            "pos": {
+              "x": 0,
+              "y": 110,
+              "z": 2
+            }
+          }
+        ]
+      }
+    },
+    {
+      "check": "point: oak_hanging_sign[attached=true,rotation=0]",
+      "result": {
+        "source": "client_snapshot",
+        "dimension": "minecraft:overworld",
+        "tick": 1721,
+        "from": [
+          1,
+          110,
+          2
+        ],
+        "to": [
+          1,
+          110,
+          2
+        ],
+        "volume": 1,
+        "sign_count": 1,
+        "signs": [
+          {
+            "id": "minecraft:oak_hanging_sign",
+            "front": [
+              "悬挂牌正面",
+              "",
+              "三",
+              "四"
+            ],
+            "back": [
+              "悬挂牌背面",
+              "二",
+              "",
+              "四"
+            ],
+            "pos": {
+              "x": 1,
+              "y": 110,
+              "z": 2
+            }
+          }
+        ]
+      }
+    },
+    {
+      "check": "reversed inclusive corners and negative chunk boundary",
+      "result": {
+        "source": "client_snapshot",
+        "dimension": "minecraft:overworld",
+        "tick": 1722,
+        "from": [
+          -1,
+          110,
+          2
+        ],
+        "to": [
+          1,
+          110,
+          2
+        ],
+        "volume": 3,
+        "sign_count": 3,
+        "signs": [
+          {
+            "id": "minecraft:oak_sign",
+            "front": [
+              "正面中文",
+              "第二行",
+              "",
+              "末行"
+            ],
+            "back": [
+              "背面中文",
+              "",
+              "Back 3",
+              "背面末行"
+            ],
+            "pos": {
+              "x": -1,
+              "y": 110,
+              "z": 2
+            }
+          },
+          {
+            "id": "minecraft:spruce_wall_sign",
+            "front": [
+              "墙牌正面",
+              "A",
+              "B",
+              "C"
+            ],
+            "back": [
+              "墙牌背面",
+              "1",
+              "",
+              "4"
+            ],
+            "pos": {
+              "x": 0,
+              "y": 110,
+              "z": 2
+            }
+          },
+          {
+            "id": "minecraft:oak_hanging_sign",
+            "front": [
+              "悬挂牌正面",
+              "",
+              "三",
+              "四"
+            ],
+            "back": [
+              "悬挂牌背面",
+              "二",
+              "",
+              "四"
+            ],
+            "pos": {
+              "x": 1,
+              "y": 110,
+              "z": 2
+            }
+          }
+        ]
+      }
+    },
+    {
+      "check": "non-sign point returns empty list",
+      "result": {
+        "source": "client_snapshot",
+        "dimension": "minecraft:overworld",
+        "tick": 1723,
+        "from": [
+          2,
+          110,
+          2
+        ],
+        "to": [
+          2,
+          110,
+          2
+        ],
+        "volume": 1,
+        "sign_count": 0,
+        "signs": []
+      }
+    },
+    {
+      "check": "CLI [-1, 110, 2]",
+      "response": {
+        "id": "3ceb3e98618046ecb7015b2f7fdab17a",
+        "ok": true,
+        "result": {
+          "source": "client_snapshot",
+          "dimension": "minecraft:overworld",
+          "tick": 1724,
+          "from": [
+            -1,
+            110,
+            2
+          ],
+          "to": [
+            -1,
+            110,
+            2
+          ],
+          "volume": 1,
+          "sign_count": 1,
+          "signs": [
+            {
+              "id": "minecraft:oak_sign",
+              "front": [
+                "正面中文",
+                "第二行",
+                "",
+                "末行"
+              ],
+              "back": [
+                "背面中文",
+                "",
+                "Back 3",
+                "背面末行"
+              ],
+              "pos": {
+                "x": -1,
+                "y": 110,
+                "z": 2
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "check": "CLI [-1, 110, 2, 1, 110, 2]",
+      "response": {
+        "id": "4674c49b5ff648db9aaa1dec01f2ad94",
+        "ok": true,
+        "result": {
+          "source": "client_snapshot",
+          "dimension": "minecraft:overworld",
+          "tick": 1725,
+          "from": [
+            -1,
+            110,
+            2
+          ],
+          "to": [
+            1,
+            110,
+            2
+          ],
+          "volume": 3,
+          "sign_count": 3,
+          "signs": [
+            {
+              "id": "minecraft:oak_sign",
+              "front": [
+                "正面中文",
+                "第二行",
+                "",
+                "末行"
+              ],
+              "back": [
+                "背面中文",
+                "",
+                "Back 3",
+                "背面末行"
+              ],
+              "pos": {
+                "x": -1,
+                "y": 110,
+                "z": 2
+              }
+            },
+            {
+              "id": "minecraft:spruce_wall_sign",
+              "front": [
+                "墙牌正面",
+                "A",
+                "B",
+                "C"
+              ],
+              "back": [
+                "墙牌背面",
+                "1",
+                "",
+                "4"
+              ],
+              "pos": {
+                "x": 0,
+                "y": 110,
+                "z": 2
+              }
+            },
+            {
+              "id": "minecraft:oak_hanging_sign",
+              "front": [
+                "悬挂牌正面",
+                "",
+                "三",
+                "四"
+              ],
+              "back": [
+                "悬挂牌背面",
+                "二",
+                "",
+                "四"
+              ],
+              "pos": {
+                "x": 1,
+                "y": 110,
+                "z": 2
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "check": "reject CHUNK_NOT_LOADED",
+      "response": {
+        "id": "e01196d4943a427fbdc8d775afa600c4",
+        "ok": false,
+        "error": {
+          "code": "CHUNK_NOT_LOADED",
+          "message": "Client chunk not loaded: 62500,62500"
+        }
+      }
+    },
+    {
+      "check": "reject OUT_OF_HEIGHT",
+      "response": {
+        "id": "4c6078e5175b4048892a3f28faf49bac",
+        "ok": false,
+        "error": {
+          "code": "OUT_OF_HEIGHT",
+          "message": "Region must be within world build height"
+        }
+      }
+    },
+    {
+      "check": "reject REGION_TOO_LARGE",
+      "response": {
+        "id": "08c11b8c3494421faf92c153b08388c8",
+        "ok": false,
+        "error": {
+          "code": "REGION_TOO_LARGE",
+          "message": "Region exceeds 32768 blocks; split the query"
+        }
+      }
+    },
+    {
+      "check": "reject INVALID_ARGUMENT",
+      "response": {
+        "id": "a35125a2606342748d3941a4cfcf360d",
+        "ok": false,
+        "error": {
+          "code": "INVALID_ARGUMENT",
+          "message": "Coordinates must be 32-bit integers"
+        }
+      }
+    },
+    {
+      "check": "updated back text synchronized",
+      "result": {
+        "source": "client_snapshot",
+        "dimension": "minecraft:overworld",
+        "tick": 1735,
+        "from": [
+          -1,
+          110,
+          2
+        ],
+        "to": [
+          -1,
+          110,
+          2
+        ],
+        "volume": 1,
+        "sign_count": 1,
+        "signs": [
+          {
+            "id": "minecraft:oak_sign",
+            "front": [
+              "正面中文",
+              "第二行",
+              "",
+              "末行"
+            ],
+            "back": [
+              "背面已更新",
+              "同步测试",
+              "",
+              "末行更新"
+            ],
+            "pos": {
+              "x": -1,
+              "y": 110,
+              "z": 2
+            }
+          }
+        ]
+      }
+    },
+    {
+      "check": "reject query without a ready world after saving isolated test world",
+      "response": {
+        "id": "a0e77f425aa5432fa8f95331587df789",
+        "ok": false,
+        "error": {
+          "code": "WORLD_LOADING",
+          "message": "等待世界加载完成，操作尚未执行"
+        }
+      }
+    }
+  ]
+}

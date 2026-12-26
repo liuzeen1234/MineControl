@@ -135,6 +135,13 @@ public final class MineControl implements AutoCloseable {
         call("macro.hud.clear", new JsonObject());
     }
     public Inventory inventory() throws IOException { return read("inventory", Inventory.class); }
+    /** Both sides of signs at one coordinate, from synchronized client data. */
+    public SignScan signs(BlockPos pos) throws IOException { return signs(pos, pos); }
+    /** Both sides of signs in an inclusive box; rejects unloaded chunks. */
+    public SignScan signs(BlockPos from, BlockPos to) throws IOException {
+        return decode(call("signs.query", params("from", new int[]{from.x(), from.y(), from.z()},
+                "to", new int[]{to.x(), to.y(), to.z()})), SignScan.class);
+    }
     public Region region(BlockPos from, BlockPos to) throws IOException {
         return decode(call("region.query", params("from", new int[]{from.x(), from.y(), from.z()},
                 "to", new int[]{to.x(), to.y(), to.z()})), Region.class);
