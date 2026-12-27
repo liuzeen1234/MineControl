@@ -13,6 +13,7 @@ import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.Redirect;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(MouseHandler.class)
@@ -33,6 +34,13 @@ public abstract class MacroMouseMixin implements MouseCaptureAccess {
         accumulatedDX = 0; accumulatedDY = 0;
         smoothTurnX.reset(); smoothTurnY.reset();
         ignoreFirstMove = true;
+    }
+    // Keep vanilla's logical grab and GUI coordinates, but never warp or grab the desktop pointer.
+    @Redirect(method = {"grabMouse", "releaseMouse"}, at = @At(value = "INVOKE",
+            target = "Lcom/mojang/blaze3d/platform/InputConstants;grabOrReleaseMouse(Lcom/mojang/blaze3d/platform/Window;IDD)V"))
+    private void minecontrol$preserveSystemCursor(com.mojang.blaze3d.platform.Window window, int mode, double x, double y) {
+        if (!MineControlClient.inputCaptured())
+            com.mojang.blaze3d.platform.InputConstants.grabOrReleaseMouse(window, mode, x, y);
     }
     @Inject(method = "grabMouse", at = @At("RETURN"))
     private void minecontrol$keepSystemCursorReleased(CallbackInfo ci) {

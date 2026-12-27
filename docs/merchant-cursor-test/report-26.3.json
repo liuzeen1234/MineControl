@@ -1,0 +1,492 @@
+{
+  "error": "",
+  "state": "passed",
+  "samples": [
+    {
+      "phase": "before world load",
+      "pointer": [
+        1588.7227,
+        960.8867
+      ],
+      "windowCenter": [
+        960.0,
+        540.0
+      ]
+    },
+    {
+      "phase": "ready before first merchant interaction",
+      "pointer": [
+        1588.7227,
+        960.8867
+      ],
+      "windowCenter": [
+        960.0,
+        540.0
+      ],
+      "windowFocused": false
+    },
+    {
+      "phase": "immediately before first merchant interaction",
+      "pointer": [
+        1588.7227,
+        960.8867
+      ],
+      "windowCenter": [
+        960.0,
+        540.0
+      ],
+      "windowFocused": false
+    },
+    {
+      "windowFocused": false,
+      "phase": "first real merchant screen opened",
+      "after": [
+        1588.7227,
+        960.8867
+      ],
+      "before": [
+        1588.7227,
+        960.8867
+      ]
+    },
+    {
+      "opened": [
+        1588.7227,
+        960.8867
+      ],
+      "closed": [
+        1588.7227,
+        960.8867
+      ],
+      "cycle": 0,
+      "before": [
+        1588.7227,
+        960.8867
+      ]
+    },
+    {
+      "opened": [
+        1588.7227,
+        960.8867
+      ],
+      "closed": [
+        1588.7227,
+        960.8867
+      ],
+      "cycle": 1,
+      "before": [
+        1588.7227,
+        960.8867
+      ]
+    },
+    {
+      "opened": [
+        1588.7227,
+        960.8867
+      ],
+      "closed": [
+        1588.7227,
+        960.8867
+      ],
+      "cycle": 2,
+      "before": [
+        1588.7227,
+        960.8867
+      ]
+    },
+    {
+      "opened": [
+        1588.7227,
+        960.8867
+      ],
+      "closed": [
+        1588.7227,
+        960.8867
+      ],
+      "cycle": 3,
+      "before": [
+        1588.7227,
+        960.8867
+      ]
+    },
+    {
+      "opened": [
+        1588.7227,
+        960.8867
+      ],
+      "closed": [
+        1588.7227,
+        960.8867
+      ],
+      "cycle": 4,
+      "before": [
+        1588.7227,
+        960.8867
+      ]
+    },
+    {
+      "opened": [
+        1588.7227,
+        960.8867
+      ],
+      "closed": [
+        1588.7227,
+        960.8867
+      ],
+      "cycle": 5,
+      "before": [
+        1588.7227,
+        960.8867
+      ]
+    },
+    {
+      "opened": [
+        1588.7227,
+        960.8867
+      ],
+      "closed": [
+        1588.7227,
+        960.8867
+      ],
+      "cycle": 6,
+      "before": [
+        1588.7227,
+        960.8867
+      ]
+    },
+    {
+      "opened": [
+        1588.7227,
+        960.8867
+      ],
+      "closed": [
+        1588.7227,
+        960.8867
+      ],
+      "cycle": 7,
+      "before": [
+        1588.7227,
+        960.8867
+      ]
+    },
+    {
+      "opened": [
+        1588.7227,
+        960.8867
+      ],
+      "closed": [
+        1588.7227,
+        960.8867
+      ],
+      "cycle": 8,
+      "before": [
+        1588.7227,
+        960.8867
+      ]
+    },
+    {
+      "opened": [
+        1588.7227,
+        960.8867
+      ],
+      "closed": [
+        1588.7227,
+        960.8867
+      ],
+      "cycle": 9,
+      "before": [
+        1588.7227,
+        960.8867
+      ]
+    },
+    {
+      "opened": [
+        1588.7227,
+        960.8867
+      ],
+      "closed": [
+        1588.7227,
+        960.8867
+      ],
+      "cycle": 10,
+      "before": [
+        1588.7227,
+        960.8867
+      ]
+    },
+    {
+      "opened": [
+        1588.7227,
+        960.8867
+      ],
+      "closed": [
+        1588.7227,
+        960.8867
+      ],
+      "cycle": 11,
+      "before": [
+        1588.7227,
+        960.8867
+      ]
+    },
+    {
+      "opened": [
+        1588.7227,
+        960.8867
+      ],
+      "closed": [
+        1588.7227,
+        960.8867
+      ],
+      "cycle": 12,
+      "before": [
+        1588.7227,
+        960.8867
+      ]
+    },
+    {
+      "opened": [
+        1588.7227,
+        960.8867
+      ],
+      "closed": [
+        1588.7227,
+        960.8867
+      ],
+      "cycle": 13,
+      "before": [
+        1588.7227,
+        960.8867
+      ]
+    },
+    {
+      "opened": [
+        1588.7227,
+        960.8867
+      ],
+      "closed": [
+        1588.7227,
+        960.8867
+      ],
+      "cycle": 14,
+      "before": [
+        1588.7227,
+        960.8867
+      ]
+    },
+    {
+      "opened": [
+        1588.7227,
+        960.8867
+      ],
+      "closed": [
+        1588.7227,
+        960.8867
+      ],
+      "cycle": 15,
+      "before": [
+        1588.7227,
+        960.8867
+      ]
+    },
+    {
+      "opened": [
+        1588.7227,
+        960.8867
+      ],
+      "closed": [
+        1588.7227,
+        960.8867
+      ],
+      "cycle": 16,
+      "before": [
+        1588.7227,
+        960.8867
+      ]
+    },
+    {
+      "opened": [
+        1588.7227,
+        960.8867
+      ],
+      "closed": [
+        1588.7227,
+        960.8867
+      ],
+      "cycle": 17,
+      "before": [
+        1588.7227,
+        960.8867
+      ]
+    },
+    {
+      "opened": [
+        1588.7227,
+        960.8867
+      ],
+      "closed": [
+        1588.7227,
+        960.8867
+      ],
+      "cycle": 18,
+      "before": [
+        1588.7227,
+        960.8867
+      ]
+    },
+    {
+      "opened": [
+        1588.7227,
+        960.8867
+      ],
+      "closed": [
+        1588.7227,
+        960.8867
+      ],
+      "cycle": 19,
+      "before": [
+        1588.7227,
+        960.8867
+      ]
+    },
+    {
+      "phase": "close real merchant container",
+      "after": [
+        1588.7227,
+        960.8867
+      ],
+      "before": [
+        1588.7227,
+        960.8867
+      ]
+    },
+    {
+      "phase": "one second after macro stopped",
+      "pointer": [
+        1588.7227,
+        960.8867
+      ],
+      "windowFocused": false
+    },
+    {
+      "pointer": [
+        1588.7227,
+        960.8867
+      ],
+      "phase": "client stopping before window destruction"
+    }
+  ],
+  "checks": [
+    "real Java execution macro started",
+    "system pointer starts more than 80 desktop pixels away from game window center",
+    "first server-opened merchant screen preserves global desktop pointer",
+    "real villager trade offers received from integrated server",
+    "macro input capture active for merchant test",
+    "close 0: logical grab retained",
+    "close 0: OS cursor released",
+    "open 0: logical grab released",
+    "open 0: OS cursor released",
+    "cycle 0: global desktop pointer unchanged",
+    "close 1: logical grab retained",
+    "close 1: OS cursor released",
+    "open 1: logical grab released",
+    "open 1: OS cursor released",
+    "cycle 1: global desktop pointer unchanged",
+    "close 2: logical grab retained",
+    "close 2: OS cursor released",
+    "open 2: logical grab released",
+    "open 2: OS cursor released",
+    "cycle 2: global desktop pointer unchanged",
+    "close 3: logical grab retained",
+    "close 3: OS cursor released",
+    "open 3: logical grab released",
+    "open 3: OS cursor released",
+    "cycle 3: global desktop pointer unchanged",
+    "close 4: logical grab retained",
+    "close 4: OS cursor released",
+    "open 4: logical grab released",
+    "open 4: OS cursor released",
+    "cycle 4: global desktop pointer unchanged",
+    "close 5: logical grab retained",
+    "close 5: OS cursor released",
+    "open 5: logical grab released",
+    "open 5: OS cursor released",
+    "cycle 5: global desktop pointer unchanged",
+    "close 6: logical grab retained",
+    "close 6: OS cursor released",
+    "open 6: logical grab released",
+    "open 6: OS cursor released",
+    "cycle 6: global desktop pointer unchanged",
+    "close 7: logical grab retained",
+    "close 7: OS cursor released",
+    "open 7: logical grab released",
+    "open 7: OS cursor released",
+    "cycle 7: global desktop pointer unchanged",
+    "close 8: logical grab retained",
+    "close 8: OS cursor released",
+    "open 8: logical grab released",
+    "open 8: OS cursor released",
+    "cycle 8: global desktop pointer unchanged",
+    "close 9: logical grab retained",
+    "close 9: OS cursor released",
+    "open 9: logical grab released",
+    "open 9: OS cursor released",
+    "cycle 9: global desktop pointer unchanged",
+    "close 10: logical grab retained",
+    "close 10: OS cursor released",
+    "open 10: logical grab released",
+    "open 10: OS cursor released",
+    "cycle 10: global desktop pointer unchanged",
+    "close 11: logical grab retained",
+    "close 11: OS cursor released",
+    "open 11: logical grab released",
+    "open 11: OS cursor released",
+    "cycle 11: global desktop pointer unchanged",
+    "close 12: logical grab retained",
+    "close 12: OS cursor released",
+    "open 12: logical grab released",
+    "open 12: OS cursor released",
+    "cycle 12: global desktop pointer unchanged",
+    "close 13: logical grab retained",
+    "close 13: OS cursor released",
+    "open 13: logical grab released",
+    "open 13: OS cursor released",
+    "cycle 13: global desktop pointer unchanged",
+    "close 14: logical grab retained",
+    "close 14: OS cursor released",
+    "open 14: logical grab released",
+    "open 14: OS cursor released",
+    "cycle 14: global desktop pointer unchanged",
+    "close 15: logical grab retained",
+    "close 15: OS cursor released",
+    "open 15: logical grab released",
+    "open 15: OS cursor released",
+    "cycle 15: global desktop pointer unchanged",
+    "close 16: logical grab retained",
+    "close 16: OS cursor released",
+    "open 16: logical grab released",
+    "open 16: OS cursor released",
+    "cycle 16: global desktop pointer unchanged",
+    "close 17: logical grab retained",
+    "close 17: OS cursor released",
+    "open 17: logical grab released",
+    "open 17: OS cursor released",
+    "cycle 17: global desktop pointer unchanged",
+    "close 18: logical grab retained",
+    "close 18: OS cursor released",
+    "open 18: logical grab released",
+    "open 18: OS cursor released",
+    "cycle 18: global desktop pointer unchanged",
+    "close 19: logical grab retained",
+    "close 19: OS cursor released",
+    "open 19: logical grab released",
+    "open 19: OS cursor released",
+    "cycle 19: global desktop pointer unchanged",
+    "real container close preserves global desktop pointer",
+    "test cleanup preserves desktop pointer",
+    "player remains connected after menu close",
+    "macro stop and deferred cleanup preserve desktop pointer",
+    "OS cursor still released after macro stop",
+    "desktop pointer unchanged through client shutdown"
+  ]
+}

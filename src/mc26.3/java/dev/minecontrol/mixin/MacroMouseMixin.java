@@ -13,6 +13,7 @@ import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.Redirect;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(MouseHandler.class)
@@ -33,6 +34,17 @@ public abstract class MacroMouseMixin implements MouseCaptureAccess {
         accumulatedDX = 0; accumulatedDY = 0;
         smoothTurnX.reset(); smoothTurnY.reset();
         ignoreFirstMove = true;
+    }
+    // Preserve logical mouse state while macros leave the desktop pointer alone.
+    @Redirect(method = "grabMouse", at = @At(value = "INVOKE",
+            target = "Lcom/mojang/blaze3d/platform/InputConstants;grabMouse(Lcom/mojang/blaze3d/platform/Window;DD)V"))
+    private void minecontrol$grabMouseWithoutMovingSystemCursor(com.mojang.blaze3d.platform.Window window, double x, double y) {
+        if (!MineControlClient.inputCaptured()) InputConstants.grabMouse(window, x, y);
+    }
+    @Redirect(method = "releaseMouse", at = @At(value = "INVOKE",
+            target = "Lcom/mojang/blaze3d/platform/InputConstants;releaseMouse(Lcom/mojang/blaze3d/platform/Window;DD)V"))
+    private void minecontrol$releaseMouseWithoutMovingSystemCursor(com.mojang.blaze3d.platform.Window window, double x, double y) {
+        if (!MineControlClient.inputCaptured()) InputConstants.releaseMouse(window, x, y);
     }
     @Inject(method = "grabMouse", at = @At("RETURN"))
     private void minecontrol$keepSystemCursorReleased(CallbackInfo ci) {

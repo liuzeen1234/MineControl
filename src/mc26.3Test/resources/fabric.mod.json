@@ -7,7 +7,8 @@
   "entrypoints": {
     "client": [
       "dev.minecontrol.InputCaptureClientTest",
-      "dev.minecontrol.LocalizationClientTest"
+      "dev.minecontrol.LocalizationClientTest",
+      "dev.minecontrol.MerchantCursorClientTest"
     ]
   },
   "depends": {

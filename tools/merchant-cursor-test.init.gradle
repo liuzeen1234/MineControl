@@ -1,0 +1,8 @@
+allprojects {
+    afterEvaluate {
+        if (project == rootProject) {
+            dependencies { runtimeOnly files('build/test-mods/minecontrol-input-capture-test.jar') }
+            tasks.named('runClient') { dependsOn tasks.named('inputCaptureTestJar') }
+        }
+    }
+}
