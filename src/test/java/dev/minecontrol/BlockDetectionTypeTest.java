@@ -11,6 +11,17 @@ public final class BlockDetectionTypeTest {
     public static void main(String[] args) {
         SharedConstants.tryDetectVersion();
         Bootstrap.bootStrap();
+        for (var block : new net.minecraft.world.level.block.Block[]{Blocks.END_ROD, Blocks.DRAGON_HEAD,
+                Blocks.DRAGON_WALL_HEAD, Blocks.PURPUR_BLOCK}) {
+            if (BlockDetection.endCityType(block.defaultBlockState()) == null) throw new AssertionError("end city target missing");
+            if (BlockDetection.type(block.defaultBlockState()) != -1) throw new AssertionError("default detector changed");
+        }
+        if (BlockDetection.endCityType(Blocks.END_STONE.defaultBlockState()) != null) throw new AssertionError("end stone included");
+        int dripstone = BlockDetection.TYPES.indexOf("pointed_dripstone");
+        if (dripstone < 0 || !BlockDetection.NAMES.get(dripstone).equals("滴水石锥")) throw new AssertionError("dripstone metadata");
+        for (var state : Blocks.POINTED_DRIPSTONE.getStateDefinition().getPossibleStates())
+            if (BlockDetection.type(state) != dripstone) throw new AssertionError("dripstone state");
+        if (BlockDetection.type(Blocks.DRIPSTONE_BLOCK.defaultBlockState()) != -1) throw new AssertionError("dripstone block included");
         int vault = BlockDetection.TYPES.indexOf("vault");
         if (vault < 0 || !BlockDetection.NAMES.get(vault).equals("试炼宝库")) throw new AssertionError("vault metadata");
         for (boolean ominous : new boolean[]{false,true}) {

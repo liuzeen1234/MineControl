@@ -106,10 +106,19 @@ public final class JavaMacroManager implements AutoCloseable {
         String token;
         try { token = coordinator == null ? "" : coordinator.prepare(name); }
         catch (MacroCoordinator.Error e) { log(e.getMessage()); return false; }
-        Run run = new Run(name, token); runs.put(name, run);
-        states.put(name, run.state); log("启动：" + name);
-        var worker = new Thread(() -> run(run), "MineControl macro " + name);
-        worker.setDaemon(true); worker.start(); return true;
+        try {
+            Run run = new Run(name, token); runs.put(name, run);
+            states.put(name, run.state); log("启动：" + name);
+            var worker = new Thread(() -> run(run), "MineControl macro " + name);
+            worker.setDaemon(true); worker.start(); return true;
+        } catch (RuntimeException | LinkageError e) {
+            runs.remove(name);
+            states.put(name, "启动失败");
+            if (coordinator != null) coordinator.processExited(token, "启动失败：" + e, "failed");
+            else release.run();
+            log("启动失败：" + name + "：" + e);
+            return false;
+        }
     }
     private void run(Run run) {
         try {
@@ -169,6 +178,20 @@ public final class JavaMacroManager implements AutoCloseable {
                 CompletableFuture.delayedExecutor(1, TimeUnit.SECONDS).execute(() -> { if (current.isAlive()) current.destroyForcibly(); });
             }
         });
+    }
+    /** Emergency shutdown also covers processes missing from the coordinator registry. */
+    public synchronized void abortAll() {
+        for (Run run : List.copyOf(runs.values())) {
+            run.stopping = true;
+            states.put(run.name, "正在停止");
+            Process process = run.process;
+            if (process != null && process.isAlive()) {
+                process.destroy();
+                CompletableFuture.delayedExecutor(1, TimeUnit.SECONDS).execute(() -> {
+                    if (process.isAlive()) process.destroyForcibly();
+                });
+            }
+        }
     }
     public synchronized void stop(String name) {
         if (coordinator != null) coordinator.stopFile(name, "用户停止");

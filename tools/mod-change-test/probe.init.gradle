@@ -1,0 +1,17 @@
+gradle.projectsEvaluated {
+    def p = gradle.rootProject
+    p.sourceSets {
+        modChangeTest {
+            java.srcDir 'tools/mod-change-test/java'
+            compileClasspath += p.sourceSets.main.output + p.sourceSets.main.compileClasspath
+        }
+    }
+    p.tasks.register('modChangeTestJar', Jar) {
+        dependsOn p.tasks.named('modChangeTestClasses')
+        archiveFileName = 'mod-change-test.jar'
+        destinationDirectory = p.file('build/test-mods')
+        from p.sourceSets.modChangeTest.output
+        from p.file('tools/mod-change-test/fabric.mod.json')
+    }
+    p.tasks.named('runClient') { dependsOn p.tasks.named('modChangeTestJar') }
+}

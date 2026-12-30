@@ -56,6 +56,11 @@ public final class Snapshots {
             @SerializedName("air_omitted") boolean airOmitted,
             @SerializedName("block_entity_data_included") boolean blockEntityDataIncluded,
             String blueprint) {}
+    public record MenuSlot(int slot, int x, int y, String id, int count, String name,
+            List<String> lore, JsonObject stack) {}
+    public record MenuSnapshot(long tick, String source, String title,
+            @SerializedName("container_id") int containerId, @SerializedName("state_id") int stateId,
+            @SerializedName("cursor_empty") boolean cursorEmpty, List<MenuSlot> slots) {}
     public record Widget(int id, String type, String label, boolean enabled, boolean visible,
             int x, int y, int width, int height, Boolean editable, String text, Boolean value) {}
 

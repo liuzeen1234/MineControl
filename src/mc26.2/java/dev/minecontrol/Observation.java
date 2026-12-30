@@ -46,6 +46,7 @@ public final class Observation {
         r.addProperty("tick", tick); r.addProperty("source", "client_snapshot");
         r.addProperty("world_loaded", client.level != null);
         r.addProperty("active", client.gui.screen() == null && client.player != null && client.level != null);
+        r.add("fishing", JsonNull.INSTANCE);
         r.add("player", JsonNull.INSTANCE);
         r.add("main_hand", JsonNull.INSTANCE); r.add("off_hand", JsonNull.INSTANCE); r.add("target", JsonNull.INSTANCE);
         if (client.level == null || client.player == null) return r;
@@ -53,6 +54,13 @@ public final class Observation {
         player.addProperty("health", client.player.getHealth()); player.addProperty("food", client.player.getFoodData().getFoodLevel());
         player.addProperty("alive", client.player.isAlive()); player.addProperty("game_mode", client.gameMode.getPlayerMode().getName());
         r.add("player", player);
+        var fishing = new JsonObject();
+        var hook = client.player.fishing;
+        fishing.addProperty("cast", hook != null && !hook.isRemoved());
+        fishing.addProperty("biting", hook != null && !hook.isRemoved()
+                && ((dev.minecontrol.mixin.FishingHookAccessor) hook).minecontrol$isBiting());
+        fishing.addProperty("hooked_entity", hook != null && hook.getHookedIn() != null);
+        r.add("fishing", fishing);
         r.add("last_damage", DamageObservation.snapshot(client));
         r.add("main_hand", item(client, client.player.getMainHandItem()));
         r.add("off_hand", item(client, client.player.getOffhandItem()));

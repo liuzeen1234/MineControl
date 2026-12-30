@@ -8,7 +8,7 @@ import java.util.function.BooleanSupplier;
 /** Admission, permissions and bounded mailboxes. Protocol calls execute on the game thread. */
 public final class MacroCoordinator {
     public static final String SYSTEM = "$system";
-    private static final Set<String> READ = Set.of("ping", "status", "position", "observe", "inventory", "container",
+    private static final Set<String> READ = Set.of("ping", "status", "position", "observe", "inventory", "container", "menu.snapshot",
             "players.nearby", "region.query", "signs.query", "detection.scan", "detection.mark", "ui.list", "wait.screen", "macro.status");
     private static final int MAX_SESSIONS = 128, MAX_MESSAGES = 128;
     private final Map<String, Session> sessions = new LinkedHashMap<>();
@@ -103,6 +103,10 @@ public final class MacroCoordinator {
     public synchronized void emergency(String reason) {
         enabled = false;
         for (Session s : List.copyOf(sessions.values())) requestStop(s, "user", reason);
+        if (programs != null) programs.abortAll();
+        // Revoke every token now, including prepared sessions whose process never started.
+        // Process termination continues independently; stale SDK requests are rejected immediately.
+        for (Session s : List.copyOf(sessions.values())) finish(s.token, "stopped", reason);
         cleanup.run();
     }
     /** Fabric disconnect callbacks may run on Netty threads; cleanup belongs on the game thread. */

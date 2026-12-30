@@ -18,6 +18,14 @@ def parser():
     sub.add_parser('observe')
     sub.add_parser('position')
     sub.add_parser('inventory')
+    menu = sub.add_parser('menu').add_subparsers(dest='action', required=True)
+    menu.add_parser('snapshot')
+    menu_click = menu.add_parser('click')
+    menu_click.add_argument('container_id', type=int)
+    menu_click.add_argument('state_id', type=int)
+    menu_click.add_argument('title')
+    menu_click.add_argument('slot', type=int)
+    menu_click.add_argument('expected_name')
     region = sub.add_parser('region', help='query an inclusive coordinate box as MCBLUEPRINT v3')
     region.add_argument('corners', type=int, nargs=6, metavar='N', help='x1 y1 z1 x2 y2 z2')
     region.add_argument('--text', action='store_true', help='print only the v3 blueprint')
@@ -102,7 +110,7 @@ def main(argv=None):
     except (OSError, ValueError) as error:
         print(f'minectl: {error}. Check the client and port; after a timeout inspect status before retrying.', file=sys.stderr)
         return 2
-    if getattr(args, 'text', False) and response['ok']:
+    if args.group == 'region' and getattr(args, 'text', False) and response['ok']:
         print(response['result']['blueprint'], end='')
     else:
         print(json.dumps(response, ensure_ascii=False, indent=2))

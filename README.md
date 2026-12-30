@@ -6,7 +6,7 @@ A client-side Fabric mod for controlling and inspecting Minecraft through a loca
 
 In-game menus, settings, and macro status hints follow the Minecraft language setting. Simplified Chinese and English are included; other languages fall back to English. Macro filenames and program output are preserved. See [localization test records](docs/localization/README.md).
 
-[Modrinth](https://modrinth.com/mod/minecontrol) · [Issues](https://github.com/liuzeen1234/MineControl/issues) · [Protocol](docs/PROTOCOL.md) · [Java SDK](java-sdk/README.md)
+[Modrinth](https://modrinth.com/mod/minecontrol) · [Issues](https://github.com/liuzeen1234/MineControl/issues) · [Protocol](docs/PROTOCOL.md) · [Java SDK](java-sdk/README.md) · [Changelog](CHANGELOG.md)
 
 ## Features and version differences
 
@@ -43,12 +43,12 @@ See the [test records](docs/TESTING.md) for actual validation scope. Compile com
 
 | Minecraft | Game runtime | Minimum Fabric Loader | Build artifact |
 | --- | --- | --- | --- |
-| 26.3 | Java 25 | 0.19.5 | `minecontrol-mc26.3-1.0.0.jar` |
-| 26.2 | Java 25 | 0.19.3 | `minecontrol-mc26.2-1.0.0.jar` |
-| 1.20.4 | Java 17 | 0.15.11 | `minecontrol-mc1.20.4-1.0.0.jar` |
-| 1.20.1 | Java 17 | 0.15.11 | `minecontrol-mc1.20.1-1.0.0.jar` |
+| 26.3 | Java 25 | 0.19.5 | `minecontrol-mc26.3-1.1.0.jar` |
+| 26.2 | Java 25 | 0.19.3 | `minecontrol-mc26.2-1.1.0.jar` |
+| 1.20.4 | Java 17 | 0.15.11 | `minecontrol-mc1.20.4-1.1.0.jar` |
+| 1.20.1 | Java 17 | 0.15.11 | `minecontrol-mc1.20.1-1.1.0.jar` |
 
-The current Modrinth release targets **26.2**; legacy versions can be built from source. Always match the jar to the game version. The CLI uses only the Python standard library; `cli/minectl.py` can be copied and used independently.
+Available release files are listed on the download page; all four targets can be built from source. Always match the jar to the game version. The CLI uses only the Python standard library; `cli/minectl.py` can be copied and used independently.
 
 ## Quick start
 
@@ -100,13 +100,15 @@ In a GUI, mouse coordinates use scaled GUI units with the origin at the top left
 }
 ```
 
-The API accepts **local loopback connections only**, at `127.0.0.1:25580` by default. Local programs that connect can operate the game. Only run tools and macros you trust, and follow multiplayer server rules. Connections are processed serially; idle connections time out. The CLI also accepts `MINECONTROL_PORT`.
+The API accepts **local loopback connections only**, at `127.0.0.1:25580` by default. Local programs that connect can operate the game. Only run tools and macros you trust, and follow multiplayer server rules. Connections are accepted concurrently; game operations are queued on the client thread. Idle connections time out. The CLI also accepts `MINECONTROL_PORT`.
 
-On all three supported versions, open the macro manager's settings to toggle physical input blocking. Changes apply and save immediately. Detection/scheduler macros alone retain manual controls. Other configuration changes require a client restart.
+On all four supported versions, open the macro manager's settings to toggle physical input blocking. Changes apply and save immediately. Detection/scheduler macros alone retain manual controls. Other configuration changes require a client restart.
 
 Background control permits unfocused input and disables pause-on-lost-focus for the session, restoring its original value on normal shutdown. `status.window_focused` reports actual focus. Set `backgroundControl` to `false` for vanilla focus behavior. Menus still follow vanilla pause rules; close the pause menu before moving. `maxHoldTicks` limits both `down` and `hold` durations.
 
 After a request timeout, inspect `status` before retrying: actions already started cannot be rolled back. A `wait screen` timeout must be shorter than `requestTimeoutMs` (the CLI defaults to 10 seconds). `input reset` releases simulated inputs and stops the JSON macro.
+
+`./minectl input block on` blocks physical keyboard/mouse input; `input block off` clears the API switch. The API switch persists across connections; the stop shortcut (F9 by default) or leaving the world clears it. Execution macros may still keep input blocked. The SDK method is `setPhysicalInputBlocked(boolean)`.
 
 ## Java macros
 
@@ -159,15 +161,20 @@ Completion, stopping, errors, or leaving the world release simulated inputs. Dim
 ```sh
 ./minectl observe
 ./minectl position
+./minectl inventory
+./minectl signs 100 64 200
+./minectl signs 100 64 200 110 70 210
 ./minectl region -10 60 -10 10 70 10
 ./minectl region -10 60 -10 10 70 10 --text > terrain.txt
 ```
 
-`observe` exports main/off-hand items and the crosshair target, including client-serializable block entity/entity NBT as JSON and typed SNBT. Legacy builds expose item NBT; 26.2 also exposes effective item components, including defaults. Raw NBT is in `nbt.data`, and effective components in `components.data`. These are client snapshots: unsynchronized server data is unavailable. Full observation is requested separately to keep `status` lightweight.
+`observe` exports main/off-hand items and the crosshair target, including client-serializable block entity/entity NBT as JSON and typed SNBT. Legacy builds expose item NBT; 26.2 and 26.3 also expose effective item components, including defaults. Raw NBT is in `nbt.data`, and effective components in `components.data`. These are client snapshots: unsynchronized server data is unavailable. Full observation is requested separately to keep `status` lightweight.
 
 Region queries use two inclusive absolute corners, return up to 32,768 blocks from already loaded chunks, and never force chunk loading. Text output uses AI Helper-compatible MCBLUEPRINT v3 block lists, with all block properties and air omitted; AI Helper is not required. Region output excludes container contents and sign text. See the [protocol reference](docs/PROTOCOL.md).
 
-## Optional block detector on 26.2
+The `signs` command reads four plain-text lines from each side of signs in loaded chunks, at a point or within an inclusive box of up to 32,768 blocks. Container menu snapshots and guarded slot clicks on 26.2 / 26.3 are available through `menu snapshot` / `menu click`; see the [SDK documentation](java-sdk/README.md).
+
+## Optional block detector on 26.2 / 26.3
 
 `./gradlew build` produces the main mod in `build/libs/` and separate `block-detector.jar` and `entity-click-program.jar` macros in `build/macros/`. Import manually through F8 → Add. Existing manually added files are retained; no macros are automatically installed.
 
@@ -179,7 +186,7 @@ With compatible Xaero Minimap installed, it adds colored waypoints to the actual
 
 ## Mining examples and test tools
 
-The repository includes standalone Python controllers. These require a prepared survival environment and suitable tools. Read the [Chinese README](README.zh-CN.md) and [test records](docs/TESTING.md) for full prerequisites and limitations.
+The repository includes standalone Python controllers. These require a prepared survival environment and suitable tools. Read the [mining controller guide](docs/MINING.md) (Chinese) and [test records](docs/TESTING.md) for full prerequisites and limitations.
 
 | Script | Purpose and limits |
 | --- | --- |
@@ -215,10 +222,6 @@ For the 26.2 native-input regression probe, run `./gradlew inputCaptureTestJar`.
 
 Recorded runs include build/protocol checks and CLI unit tests, plus 26.2 in-game validation for GUI automation, background/high-DPI input, Unicode text, macro management, input isolation, scheduling, and block detection. Each record describes its own scope; these results do not imply all legacy features were tested in-game. See [TESTING.md](docs/TESTING.md).
 
-## License
-
-[MIT](LICENSE).
-
 Legacy native-input regression: `./gradlew legacyTestJar -Pmc=1.20.1` (or `1.20.4`) generates a version-specific probe in `build/test-mods/`. Install only in an isolated matching development client, create `config/input-capture-test.trigger`, and enter a test world. Results: `config/input-capture-test-report.json`. Do not run different Minecraft target builds concurrently while a development client is loading; Gradle can clean the previous task output.
 
 ### Minecraft 26.3
@@ -226,3 +229,7 @@ Legacy native-input regression: `./gradlew legacyTestJar -Pmc=1.20.1` (or `1.20.
 Build with `./gradlew build -Pmc=26.3` and launch with `./gradlew runClient -Pmc=26.3`. This target uses Java 25, Fabric Loader 0.19.5+, and Fabric API 0.161.0+26.3. The separate SDL input adapter preserves named CLI keys and left/right mouse buttons. Optional macros remain separate jars that users add manually. The input-capture probe can be built with `./gradlew inputCaptureTestJar -Pmc=26.3`; use its trigger and report paths described above.
 
 26.3 build, menu input, and 31 in-world input-capture checks passed. See [26.3 test records](docs/compatibility-26.3/README.md) for scope and limitations.
+
+## License
+
+[MIT](LICENSE).

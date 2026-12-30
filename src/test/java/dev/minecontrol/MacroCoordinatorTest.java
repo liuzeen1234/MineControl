@@ -55,6 +55,8 @@ public final class MacroCoordinatorTest {
         denied("FORBIDDEN", () -> c.handle(request("key.down", detector), false));
         denied("FORBIDDEN", () -> c.handle(request("input.reset", detector), false));
         check(c.handle(request("container", detector), false)==null,"Detector can read chest snapshot");
+        check(c.handle(request("menu.snapshot", detector), false)==null,"Detector can read menu text");
+        denied("FORBIDDEN", () -> c.handle(request("menu.click", detector), false));
         denied("FORBIDDEN", () -> c.handle(request("container.deposit", detector), false));
         denied("FORBIDDEN", () -> c.handle(request("container.close", detector), false));
         denied("FORBIDDEN", () -> c.handle(request("chat.command", detector), false));
@@ -114,7 +116,13 @@ public final class MacroCoordinatorTest {
         JsonObject failure = poll(c, watcher).get(0).getAsJsonObject().getAsJsonObject("data");
         check(failure.get("exit_type").getAsString().equals("failed") && failure.get("reason").getAsString().equals("主线程异常退出"),
                 "process failure overrides the SDK default shutdown reason");
-        c.emergency("F9"); denied("SYSTEM_DISABLED", () -> register(c, "execution", "automatic restart"));
+        String orphan = c.prepare("NeverStarted.jar");
+        c.emergency("F9");
+        check(!c.active() && !c.executing() && !c.controlling(), "F9 clears all sessions including failed/prepared starts");
+        denied("NOT_REGISTERED", () -> c.handle(request("key.down", orphan), false));
+        c.processExited(orphan, "late process exit"); c.tick();
+        check(!c.active(), "late exit cannot revive a stopped macro");
+        denied("SYSTEM_DISABLED", () -> register(c, "execution", "automatic restart"));
         c.resume(); register(c, "execution", "manual restart");
         System.out.println("Macro registration/roles/admission/broadcast/exit/scheduling/emergency checks passed");
     }

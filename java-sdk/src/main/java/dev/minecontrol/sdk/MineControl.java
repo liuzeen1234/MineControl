@@ -134,6 +134,14 @@ public final class MineControl implements AutoCloseable {
     public void clearHudText() throws IOException {
         call("macro.hud.clear", new JsonObject());
     }
+    /** Open menu's non-player slots, with names, lore and lossless encoded stacks (26.2/26.3). */
+    public MenuSnapshot menu() throws IOException { return read("menu.snapshot", MenuSnapshot.class); }
+    /** Normal left-click; checks container/state/title/name before dispatch. No automatic transport retry. */
+    public void clickMenu(MenuSnapshot snapshot, MenuSlot slot) throws IOException {
+        if (!snapshot.slots().contains(slot)) throw new IllegalArgumentException("Slot is not in this snapshot");
+        call("menu.click", params("container_id", snapshot.containerId(), "state_id", snapshot.stateId(),
+                "title", snapshot.title(), "slot", slot.slot(), "expected_name", slot.name()));
+    }
     public Inventory inventory() throws IOException { return read("inventory", Inventory.class); }
     /** Both sides of signs at one coordinate, from synchronized client data. */
     public SignScan signs(BlockPos pos) throws IOException { return signs(pos, pos); }

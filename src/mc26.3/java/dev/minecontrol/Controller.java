@@ -90,7 +90,7 @@ public final class Controller {
     private boolean loadingScreen() { return client.gui.screen() instanceof net.minecraft.client.gui.screens.LevelLoadingScreen; }
     public void worldExited() { coordinator.enqueueWorldExit("连接断开或退出世界"); }
     private static boolean needsWorld(String command) {
-        return Set.of("position", "observe", "inventory", "inventory.swap_hotbar", "container", "players.nearby", "region.query", "signs.query", "detection.scan", "detection.mark", "chat.command").contains(command)
+        return Set.of("position", "observe", "inventory", "inventory.swap_hotbar", "container", "menu.snapshot", "menu.click", "menu.lock_select", "menu.lock_take", "players.nearby", "region.query", "signs.query", "detection.scan", "detection.mark", "chat.command", "chat.local").contains(command)
                 || command.startsWith("key.") || command.startsWith("mouse.") || command.startsWith("container.");
     }
     private CompletableFuture<JsonObject> macroCommand(JsonObject request) {
@@ -153,6 +153,14 @@ public final class Controller {
                     }
                     result = players;
                 }
+                case "chat.local" -> {
+                    if (client.player == null || client.level == null) throw fail("NO_WORLD", "No player world loaded");
+                    String text=string(request,"text");
+                    if(text.isBlank()||text.length()>300||text.chars().anyMatch(Character::isISOControl))
+                        throw fail("INVALID_ARGUMENT","Invalid local chat message");
+                    client.gui.chatListener().handleSystemMessage(net.minecraft.network.chat.Component.literal(text),false);
+                    var shown=new JsonObject();shown.addProperty("shown",true);result=shown;
+                }
                 case "chat.command" -> {
                     if (client.player == null || client.level == null) throw fail("NO_WORLD", "No player world loaded");
                     String text = string(request, "text").strip();
@@ -172,6 +180,17 @@ public final class Controller {
                     InventoryHotbar.swap(client, integer(request, "slot"), integer(request, "hotbar"),
                             string(request, "item"));
                     result = Observation.inventory(client, tick);
+                }
+                case "menu.snapshot" -> result = MenuAccess.snapshot(client, client.gui.screen(), tick);
+                case "menu.lock_select", "menu.lock_take" -> {
+                    MenuAccess.lockTrade(client, client.gui.screen(), integer(request,"container_id"),integer(request,"state_id"),
+                        integer(request,"offer"),integer(request,"uses"),command.equals("menu.lock_take"));
+                    result=status();
+                }
+                case "menu.click" -> {
+                    MenuAccess.click(client, client.gui.screen(), integer(request, "container_id"), integer(request, "state_id"),
+                            string(request, "title"), integer(request, "slot"), string(request, "expected_name"));
+                    result = status();
                 }
                 case "container" -> result = chestSnapshot();
                 case "container.deposit" -> {
@@ -223,7 +242,14 @@ public final class Controller {
                     int key = keyCode(string(request, "key"));
                     boolean down = !command.equals("key.up");
                     int duration = command.equals("key.tap") ? 1 : command.equals("key.hold") ? duration(request) : config.maxHoldTicks;
-                    if (down && keys.containsKey(key)) throw fail("INPUT_HELD", "Key is already held; release it first");
+                    if (down && keys.containsKey(key)) {
+                        if (!command.equals("key.hold") || !request.has("renew") || !request.get("renew").getAsBoolean())
+                            throw fail("INPUT_HELD", "Key is already held; release it first");
+                        // Extend the lease without generating release/press events.
+                        keys.put(key, new HeldKey(tick + duration, keys.get(key).asPhysical()));
+                        result = status();
+                        break;
+                    }
                     keyState(key, down, duration, asPhysical); result = status();
                 }
                 case "mouse.click", "mouse.down", "mouse.up", "mouse.hold" -> {

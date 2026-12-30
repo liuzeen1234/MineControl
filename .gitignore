@@ -4,3 +4,27 @@ run/
 __pycache__/
 *.pyc
 run-*/
+
+# Local runtime data and generated deliverables
+/logs/
+/outputs/
+/Users/
+.DS_Store
+*.log
+*.log.*
+*.tmp
+*.part
+*.class
+*.jar
+!gradle/wrapper/gradle-wrapper.jar
+
+# Raw test reports, recordings and snapshots; keep documentation and test sources.
+/docs/**/*.json
+/docs/**/*.jsonl
+/docs/**/*.png
+/docs/**/*.jpg
+/docs/**/*.jpeg
+/docs/**/*.gif
+/docs/**/*.mp4
+/docs/**/*.webm
+/docs/sign-collector-test/sign-collector.txt

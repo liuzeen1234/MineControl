@@ -13,10 +13,18 @@ import net.minecraft.world.level.storage.LevelResource;
 
 /** Bounded, client-thread-only scan. Never loads a chunk or controls player input. */
 final class BlockDetection {
-    static final List<String> TYPES = List.of("spawner", "end_portal_frame", "iron_door", "iron_bars", "iron_chain", "rail", "reinforced_deepslate", "vault", "budding_amethyst", "crying_obsidian", "wet_sponge");
-    static final List<String> NAMES = List.of("刷怪笼", "末地框架", "铁门", "铁栏杆", "锁链", "普通铁轨", "强化深板岩", "试炼宝库", "紫水晶母岩", "哭泣的黑曜石", "潮湿的海绵");
+    static final List<String> TYPES = List.of("spawner", "end_portal_frame", "iron_door", "iron_bars", "iron_chain", "rail", "reinforced_deepslate", "vault", "budding_amethyst", "crying_obsidian", "wet_sponge", "pointed_dripstone");
+    static final List<String> NAMES = List.of("刷怪笼", "末地框架", "铁门", "铁栏杆", "锁链", "普通铁轨", "强化深板岩", "试炼宝库", "紫水晶母岩", "哭泣的黑曜石", "潮湿的海绵", "滴水石锥");
     private static final long SCAN_IDLE_TIMEOUT = TimeUnit.SECONDS.toNanos(30);
     private Object level;
+    private boolean endCity;
+    private boolean pointedDripstone;
+    static String endCityType(BlockState state) {
+        if (state.is(Blocks.END_ROD)) return "end_rod";
+        if (state.is(Blocks.DRAGON_HEAD) || state.is(Blocks.DRAGON_WALL_HEAD)) return "dragon_head";
+        return state.is(Blocks.PURPUR_BLOCK) ? "purpur_block" : null;
+    }
+    private boolean matches(BlockState state) { return pointedDripstone ? state.is(Blocks.POINTED_DRIPSTONE) : endCity ? endCityType(state) != null : type(state) >= 0 && !state.is(Blocks.POINTED_DRIPSTONE); }
     private final ArrayDeque<int[]> pending = new ArrayDeque<>();
     private int section;
     private String scanId, scanWorld, scanDimension, scanOwner;
@@ -25,7 +33,7 @@ final class BlockDetection {
         int type = state.is(Blocks.SPAWNER) ? 0 : state.is(Blocks.END_PORTAL_FRAME) ? 1
                 : state.is(Blocks.IRON_DOOR) ? 2 : state.is(Blocks.IRON_BARS) ? 3
                 : state.is(Blocks.IRON_CHAIN) ? 4 : state.is(Blocks.RAIL) ? 5
-                : state.is(Blocks.REINFORCED_DEEPSLATE) ? 6 : state.is(Blocks.VAULT) ? 7 : state.is(Blocks.BUDDING_AMETHYST) ? 8 : state.is(Blocks.CRYING_OBSIDIAN) ? 9 : state.is(Blocks.WET_SPONGE) ? 10 : -1;
+                : state.is(Blocks.REINFORCED_DEEPSLATE) ? 6 : state.is(Blocks.VAULT) ? 7 : state.is(Blocks.BUDDING_AMETHYST) ? 8 : state.is(Blocks.CRYING_OBSIDIAN) ? 9 : state.is(Blocks.WET_SPONGE) ? 10 : state.is(Blocks.POINTED_DRIPSTONE) ? 11 : -1;
         if (type == 2 && state.getValue(BlockStateProperties.DOUBLE_BLOCK_HALF) != DoubleBlockHalf.LOWER) return -1;
         return type;
     }
@@ -46,6 +54,8 @@ final class BlockDetection {
         if (request.has("begin") && request.get("begin").getAsBoolean()) {
             if (!pending.isEmpty()) throw new MacroCoordinator.Error("SCAN_BUSY", "等待当前方块扫描结束");
             scanOwner = owner;
+            pointedDripstone = request.has("pointed_dripstone") && request.get("pointed_dripstone").getAsBoolean();
+            endCity = request.has("end_city") && request.get("end_city").getAsBoolean();
             level = mc.level; section = 0;
             scanId = UUID.randomUUID().toString(); scanWorld = world(mc);
             scanDimension = mc.level.dimension().identifier().toString();
@@ -71,11 +81,11 @@ final class BlockDetection {
             int sy = section++;
             if (section >= sections.length) { pending.remove(); section = 0; }
             var blocks = sections[sy];
-            if (blocks.hasOnlyAir() || !blocks.maybeHas(s -> type(s) >= 0)) continue;
+            if (blocks.hasOnlyAir() || !blocks.maybeHas(this::matches)) continue;
             for (int y=0; y<16; y++) for (int z=0; z<16; z++) for (int x=0; x<16; x++) {
-                int t = type(blocks.getBlockState(x,y,z));
-                if (t < 0) continue;
-                var hit = new JsonObject(); hit.addProperty("type", TYPES.get(t));
+                BlockState state = blocks.getBlockState(x,y,z);
+                if (!matches(state)) continue;
+                var hit = new JsonObject(); hit.addProperty("type", pointedDripstone ? "pointed_dripstone" : endCity ? endCityType(state) : TYPES.get(type(state)));
                 hit.addProperty("x", p[0]*16+x); hit.addProperty("y", chunk.getMinY()+sy*16+y); hit.addProperty("z", p[1]*16+z); hits.add(hit);
             }
             break;
@@ -106,7 +116,7 @@ final class BlockDetection {
         if (!exists) {
             Class<?> waypoint = Class.forName("xaero.common.minimap.waypoints.Waypoint");
             Object point = waypoint.getConstructor(int.class,int.class,int.class,String.class,String.class,int.class)
-                    .newInstance(x,y,z,name,"检", new int[]{12,5,15,7,6,14,3,11,13,10,4}[index]);
+                    .newInstance(x,y,z,name,"检", new int[]{12,5,15,7,6,14,3,11,13,10,4,6}[index]);
             waypoint.getMethod("setYIncluded",boolean.class).invoke(point,true);
             set.getClass().getMethod("add",waypoint).invoke(set,point);
         }

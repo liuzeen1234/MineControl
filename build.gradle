@@ -83,7 +83,7 @@ processResources {
     }
     // version 与 minecraft 依赖范围按目标版本参数化。
     def props = [version: metadataVersion, minecraft_dependency: target.dependency, loader_dependency: ">=${target.loader}", java_dependency: ">=${target.java}", mixin_java: "JAVA_${target.java}",
-        macro_input_mixins: modern ? ', "MacroKeyboardMixin", "MacroMouseMixin", "MacroOverlayMixin", "DamageEventMixin"' : ', "MacroKeyboardMixin", "MacroMouseMixin"']
+        macro_input_mixins: modern ? ', "MacroKeyboardMixin", "MacroMouseMixin", "MacroOverlayMixin", "DamageEventMixin", "FishingHookAccessor"' : ', "MacroKeyboardMixin", "MacroMouseMixin"']
     inputs.properties(props)
 
     filesMatching(["fabric.mod.json", "minecontrol.mixins.json"]) {

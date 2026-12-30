@@ -4,7 +4,7 @@
 
 ## 构建和使用
 
-在仓库根目录执行：
+构建时使用 Java 25 启动 Gradle；SDK 生成的类兼容 Java 17+。在仓库根目录执行：
 
 ```sh
 ./gradlew :java-sdk:build :java-sdk:publishToMavenLocal
@@ -18,7 +18,7 @@ repositories {
     mavenCentral()
 }
 dependencies {
-    implementation 'dev.minecontrol:java-sdk:1.0.0'
+    implementation 'dev.minecontrol:java-sdk:1.1.0'
 }
 ```
 
@@ -48,7 +48,7 @@ public class Program {
 
 ## 准星实体点击示例
 
-Minecraft 26.2 游戏内界面：按 F8，或点击标题/暂停菜单的“MineControl 宏”按钮。文件管理式列表显示文件名、类型、大小和运行状态，不预装宏程序，需手动添加独立宏 jar。选择文件后可启动，启动后自动返回游戏，并显示、释放系统鼠标光标；运行期间按 F9 停止。左上角显示运行文件和停止键，手动键鼠输入（包括 F8）暂时屏蔽，宏的模拟输入正常执行。停止后恢复手动操作；游戏有焦点且没有 GUI 时恢复鼠标捕获。停止键可在按键绑定中修改，未绑定时 F9 仍作为备用键。退出世界或游戏也会停止界面启动的程序。
+四个支持版本的游戏内界面：按 F8，或点击标题/暂停菜单的“MineControl 宏”按钮。文件管理式列表显示文件名、类型、大小和运行状态，不预装宏程序，需手动添加独立宏 jar。选择文件后可启动，启动后自动返回游戏，并显示、释放系统鼠标光标；运行期间按 F9 停止。左上角显示运行文件和停止键，执行宏默认屏蔽物理键鼠输入，F8 仍可打开并操作宏管理界面，宏的模拟输入正常执行。停止后恢复手动操作；游戏有焦点且没有 GUI 时恢复鼠标捕获。停止键可在按键绑定中修改，未绑定时 F9 仍作为备用键。退出世界时停止检测宏和执行宏、保留调度宏；关闭客户端时停止全部宏。
 
 宏文件位于当前游戏实例的 `config/minecontrol-programs/`。点击“添加文件”粘贴完整文件路径，或把一个/多个文件拖入游戏窗口；文件复制到宏目录，同名自动改名，原文件保留。支持：
 
@@ -73,9 +73,11 @@ Minecraft 26.2 游戏内界面：按 F8，或点击标题/暂停菜单的“Mine
 
 此程序轮询客户端快照，可能错过两个采样之间短暂出现的实体；tick 等待从检测后的查询快照计时，网络与调度可能让实际点击略晚于随机 tick 数。
 
-通信回归测试包含在 `:java-sdk:build` 中。可选真实输入检查：在客户端未进入世界且没有模拟输入时执行 `./gradlew :java-sdk:liveInputCheck`，它会短暂按住 Shift，验证到期释放和 close 清理，并读取菜单控件。此检查已在 Minecraft 26.2 测试客户端通过；世界内移动、背包和区域查询尚未进行本次实机验证。
+通信回归测试包含在 `:java-sdk:build` 中。可选真实输入检查：在客户端未进入世界且没有模拟输入时执行 `./gradlew :java-sdk:liveInputCheck`，它会短暂按住 Shift，验证到期释放和 close 清理，并读取菜单控件。此检查已在 Minecraft 26.2 测试客户端通过；该检查的验证范围不包含世界内移动、背包和区域查询，其他实测见[测试记录](../docs/TESTING.md)。
 
 ## 方法
+
+基础键鼠、UI、位置、背包、区域和告示牌查询可用于四个目标；附近玩家、受伤记录、聊天命令、容器菜单与方块检测等专用接口需要 26.2 / 26.3。接口共用不代表所有宏均跨版本兼容。
 
 26.2/26.3 客户端一次只执行一轮方块扫描。已有扫描时，SDK 会等待后重试新的 `detection.scan` 请求。直接调用协议时，收到 `SCAN_BUSY` 可稍后重试原请求。上一轮扫描完成、所属宏停止或退出、切换世界，或 30 秒未收到继续扫描请求后，下一轮才可开始。
 
@@ -91,12 +93,22 @@ Minecraft 26.2 游戏内界面：按 F8，或点击标题/暂停菜单的“Mine
 | `ui().list/click/set/type(...)` | 控件操作，type 默认替换，可传 `TextMode.APPEND` |
 | `waitTicks(ticks)` / `waitTicks(ticks, Duration)` | 按实际客户端 tick 等待，默认总等待上限 5 分钟 |
 | `waitScreen(screen, timeoutMs)` | 等待界面；timeoutMs 必须小于 Mod 的 requestTimeoutMs，也应小于 SDK 网络超时 |
-| `resetInputs()` | 释放 Mod 所有模拟输入并停止现有宏 |
+| `resetInputs()` | 释放模拟输入并停止 JSON 宏（受宏身份权限约束） |
 | `call(command, JsonObject)` | 扩展接口，返回原始 JSON；常用操作无需手写 JSON |
 
 `hold()` 安排动作后立即返回，适合同时按多个键；`holdAndWait()` 阻塞外部程序直到动作到期。等待通过每次查询客户端 tick 实现，正常情况下每个查询也消耗客户端调度时间，因此不保证相邻调用同 tick 执行，也不保证返回时恰好处于目标 tick。游戏暂停、卡顿时使用真实 tick 进度，墙钟超时作为保护；单次网络调用可能额外耗尽其网络超时时间。等待跨客户端重启不受支持。
 
 ## 生命周期和错误
+
+务必使用 try-with-resources。注册或托管宏关闭时会报告退出理由，由管理器清理所属执行输入；检测宏关闭不会清理执行宏的输入。关闭幂等，另有 JVM shutdown hook 在 JVM 退出或 Ctrl+C 时尝试报告。托管进程的最终退出事件以实际进程结果为准。未注册的旧式客户端仍在发送过输入/UI 操作后使用 input.reset 清理；新程序建议显式注册身份。
+
+强制结束进程、网络失败或游戏线程不响应时，不能保证立即释放。Mod 现有的 maxHoldTicks（默认 1200 tick）限制 down，hold 使用指定 tick；两者都按客户端 tick 到期释放。注册后的 SDK 每 5 秒发送一次心跳；外部注册宏超过 30 秒未活动时，由客户端 tick 清理会话及所属执行输入。游戏内托管宏由进程退出事件清理。游戏线程停止响应时，这些清理也无法及时执行。
+
+Mod 拒绝命令时抛 `CommandException`，用 `code()` 读取协议错误码；连接、帧格式和网络超时抛 `IOException`；可中断等待抛 `InterruptedException`。SDK 对明确尚未执行的 `WORLD_LOADING` 响应、以及方块扫描的 `SCAN_BUSY` 响应会等待后重试；网络失败或超时不会自动重放动作，丢失回复不能证明动作未执行。长时间本地计算不会占住服务端连接，每个请求使用独立短连接。一个 SDK 实例的请求串行发送，但完整用户流程不具有事务性。
+
+SDK 保留 Gson 作为公开依赖，以便访问原始 NBT、组件及扩展字段。只读快照受客户端可见性限制，不能代表服务端未同步数据。现有 CLI、JSON 宏和 Python 控制器仍可使用。
+
+## 宏调度与独立示例
 
 ### 周围玩家触发传送（Minecraft 26.2）
 
@@ -114,14 +126,6 @@ SDK 新增 `nearbyPlayers(radius)`（半径大于 0 且不超过 128）和 `send
 
 运行 `./gradlew :java-sdk:guardedEntityClickJar` 生成 `java-sdk/build/libs/guarded-entity-click.jar`，宏列表只需启动这个 JAR，F9 可停止整个流程。跨维度传送保留宏与输入控制；世界短暂不可用时暂停操作、最多等待 30 秒。断开连接、加载超时或网络错误时结束宏。服务器需设置 `work`、`out` 家，并支持对应命令；宏确认命令发送，不确认传送成功。正常 20 TPS 下 20 tick 约为 1 秒，卡顿时更长；玩家查询与操作有调度间隔，检测仅覆盖客户端同步的数据。
 
-
-务必使用 try-with-resources。注册或托管宏关闭时会报告退出理由，由管理器清理所属执行输入；检测宏关闭不会清理执行宏的输入。关闭幂等，另有 JVM shutdown hook 在 JVM 退出或 Ctrl+C 时尝试报告。托管进程的最终退出事件以实际进程结果为准。未注册的旧式客户端仍在发送过输入/UI 操作后使用 input.reset 清理；新程序建议显式注册身份。
-
-强制结束进程、网络失败或游戏线程不响应时，不能保证立即释放。Mod 现有的 maxHoldTicks（默认 1200 tick）限制 down，hold 使用指定 tick；两者都按客户端 tick 到期释放。没有新增心跳租约或墙钟看门狗。
-
-Mod 拒绝命令时抛 `CommandException`，用 `code()` 读取协议错误码；连接、帧格式和网络超时抛 `IOException`；可中断等待抛 `InterruptedException`。SDK 不自动重试动作，丢失回复不能证明动作未执行。长时间本地计算不会占住服务端连接，每个请求使用独立短连接。一个 SDK 实例的请求串行发送，但完整用户流程不具有事务性。
-
-SDK 保留 Gson 作为公开依赖，以便访问原始 NBT、组件及扩展字段。只读快照受客户端可见性限制，不能代表服务端未同步数据。现有 CLI、JSON 宏和 Python 控制器仍可使用。
 
 ### 多宏调度与广播
 
@@ -169,3 +173,9 @@ int distance = mining.values().getInt("distance");
 `mc.signs(from, to)` 扫描包含端点的区间，返回 `SignScan`。
 `signs()` 列表中每项的 `front()` / `back()` 是正反面四行纯文本，`pos()` 是坐标。
 仅查询客户端已加载区块，单次最多 32768 格。
+
+### 1.1.0 菜单接口（26.2 / 26.3）
+
+`mc.menu()` 返回当前菜单的 `MenuSnapshot`，包含容器 ID、状态号、标题、光标状态和非玩家背包槽位。每个 `MenuSlot` 提供名称、Lore 和原始物品组件。`mc.clickMenu(snapshot, slot)` 在客户端核对快照后点击，检测宏允许读取但不能点击。村民报价及交易经验可通过 `mc.call("menu.snapshot", new JsonObject())` 读取原始 `offers` / `merchant_xp` 字段。
+
+本版本新增的钓鱼观察、扫描选项、按键续期和交易接口，以及验证范围见[更新日志](../CHANGELOG.zh-CN.md)。宏程序仍独立构建和手动添加。
